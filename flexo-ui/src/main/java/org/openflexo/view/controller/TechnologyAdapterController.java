@@ -52,6 +52,8 @@ import javax.swing.ImageIcon;
 
 import org.openflexo.ApplicationContext;
 import org.openflexo.components.widget.FIBTechnologyBrowser;
+import org.openflexo.components.wizard.FlexoWizard;
+import org.openflexo.components.wizard.WizardStep;
 import org.openflexo.connie.DataBinding;
 import org.openflexo.connie.type.CustomType;
 import org.openflexo.connie.type.TypeUtils;
@@ -62,6 +64,7 @@ import org.openflexo.foundation.fml.FlexoBehaviour;
 import org.openflexo.foundation.fml.FlexoBehaviourArgument;
 import org.openflexo.foundation.fml.FlexoRole;
 import org.openflexo.foundation.fml.WidgetContext;
+import org.openflexo.foundation.fml.action.template.VirtualModelTemplate;
 import org.openflexo.foundation.fml.controlgraph.ConditionalAction;
 import org.openflexo.foundation.fml.controlgraph.ExpressionIterationAction;
 import org.openflexo.foundation.fml.controlgraph.IterationAction;
@@ -355,6 +358,20 @@ public abstract class TechnologyAdapterController<TA extends TechnologyAdapter<T
 	 * @return
 	 */
 	public abstract ImageIcon getIconForTechnologyObject(Class<? extends TechnologyObject<?>> objectClass);
+
+	/**
+	 * Make the wizard steps that configure a {@link VirtualModelTemplate} offered by this technology adapter. They are inserted in the
+	 * wizard creating the VirtualModel, after the step describing it, when the template is chosen.<br>
+	 * Default implementation returns no step: override it for a template which has parameters.
+	 * 
+	 * @param template
+	 *            the template, made for the creation action of the wizard
+	 * @param wizard
+	 *            the wizard creating the VirtualModel
+	 */
+	public List<WizardStep> makeVirtualModelTemplateSteps(VirtualModelTemplate<?> template, FlexoWizard wizard) {
+		return Collections.emptyList();
+	}
 
 	/**
 	 * Return icon representing supplied model slot class

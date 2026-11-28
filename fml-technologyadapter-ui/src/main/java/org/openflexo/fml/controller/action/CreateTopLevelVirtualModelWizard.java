@@ -44,7 +44,6 @@ import java.net.URL;
 import java.util.logging.Logger;
 
 import org.openflexo.ApplicationContext;
-import org.openflexo.components.wizard.WizardStep;
 import org.openflexo.foundation.fml.VirtualModel;
 import org.openflexo.foundation.fml.Visibility;
 import org.openflexo.foundation.fml.action.CreateTopLevelVirtualModel;
@@ -97,12 +96,13 @@ public class CreateTopLevelVirtualModelWizard extends AbstractCreateVirtualModel
 	 *
 	 */
 	@FIBPanel("Fib/Wizard/CreateFMLElement/DescribeTopLevelVirtualModel.fib")
-	public class DescribeTopLevelVirtualModel extends WizardStep {
+	public class DescribeTopLevelVirtualModel extends AbstractDescribeVirtualModel {
 
 		public ApplicationContext getServiceManager() {
 			return getController().getApplicationContext();
 		}
 
+		@Override
 		public CreateTopLevelVirtualModel getAction() {
 			return CreateTopLevelVirtualModelWizard.this.getAction();
 		}

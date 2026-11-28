@@ -42,7 +42,6 @@ import java.awt.Image;
 import java.util.logging.Logger;
 
 import org.openflexo.ApplicationContext;
-import org.openflexo.components.wizard.WizardStep;
 import org.openflexo.foundation.fml.VirtualModel;
 import org.openflexo.foundation.fml.Visibility;
 import org.openflexo.foundation.fml.action.CreateContainedVirtualModel;
@@ -83,7 +82,7 @@ public class CreateContainedVirtualModelWizard extends AbstractCreateVirtualMode
 
 	@Override
 	public VirtualModel getContainerVirtualModel() {
-		return getAction().getFocusedObject().getVirtualModel();
+		return getAction().getContainerVirtualModel();
 	}
 
 	/**
@@ -93,12 +92,13 @@ public class CreateContainedVirtualModelWizard extends AbstractCreateVirtualMode
 	 *
 	 */
 	@FIBPanel("Fib/Wizard/CreateFMLElement/DescribeVirtualModel.fib")
-	public class DescribeVirtualModel extends WizardStep {
+	public class DescribeVirtualModel extends AbstractDescribeVirtualModel {
 
 		public ApplicationContext getServiceManager() {
 			return getController().getApplicationContext();
 		}
 
+		@Override
 		public CreateContainedVirtualModel getAction() {
 			return CreateContainedVirtualModelWizard.this.getAction();
 		}
@@ -115,7 +115,7 @@ public class CreateContainedVirtualModelWizard extends AbstractCreateVirtualMode
 				setIssueMessage(getAction().getLocales().localizedForKey("please_supply_valid_virtual_model_name"), IssueMessageType.ERROR);
 				return false;
 			}
-			else if (getAction().getFocusedObject().getVirtualModelNamed(getNewVirtualModelName()) != null) {
+			else if (getAction().getContainerVirtualModel().getVirtualModelNamed(getNewVirtualModelName()) != null) {
 				setIssueMessage(getAction().getLocales().localizedForKey("duplicated_virtual_model_name"), IssueMessageType.ERROR);
 				return false;
 			}

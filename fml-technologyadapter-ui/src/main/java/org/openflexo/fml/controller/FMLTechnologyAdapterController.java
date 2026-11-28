@@ -329,7 +329,6 @@ public class FMLTechnologyAdapterController extends TechnologyAdapterController<
 		new GenerateCreationSchemeInitializer(actionInitializer);
 		new GenerateUnimplementedPropertiesAndBehavioursInitializer(actionInitializer);
 
-		FlexoActionFactory.newVirtualModelMenu.setSmallIcon(FMLIconLibrary.VIRTUAL_MODEL_ICON);
 		FlexoActionFactory.newPropertyMenu.setSmallIcon(FMLIconLibrary.FLEXO_ROLE_ICON);
 		FlexoActionFactory.newBehaviourMenu.setSmallIcon(FMLIconLibrary.FLEXO_BEHAVIOUR_ICON);
 	}

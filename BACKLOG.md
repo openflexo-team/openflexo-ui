@@ -59,7 +59,7 @@ Status legend: `TODO` · `IN PROGRESS` · `BLOCKED` · `DONE` · `DEFERRED`.
 | Creating a project, giving it a nature | `NewProjectTask`, `Gives*NatureInitializer` (FME, EA, formod, xxx) | task | counted | TODO |
 | Restoring an auto-saved project | `AutoSaveService` | ? | counted | TODO (check the thread) |
 | Validating on demand, revalidating | `ValidationTask`, `RevalidationTask`, `ValidateProject` | task | counted (from validation events) | TODO |
-| FML creation actions | `CreateTopLevelVirtualModel`, `CreateContainedVirtualModel`, `AbstractCreateFlexoConcept`, `CreateFlexoBehaviour`, `CreateFMLControlled{Diagram,FIB}VirtualModel`, `CreateJDBCVirtualModel`, formod `ImportDocXDocument` (`LongRunningAction`) | task | counted | TODO |
+| FML creation actions | `CreateTopLevelVirtualModel`, `CreateContainedVirtualModel`, `AbstractCreateFlexoConcept`, `CreateFlexoBehaviour`, the VirtualModel templates (`FMLControlledDiagramVirtualModelTemplate`, `JDBCVirtualModelTemplate`, CORE-F-30), formod `ImportDocXDocument` (`LongRunningAction`) | task | counted | TODO |
 | FML long-running action schemes | `LongRunningActionSchemeAction`, `NotifyProgressAction` (user FML) | task | counted, driven by the FML | TODO (keep driven by FML) |
 | Loading a resource on demand | `LoadResourceAction`; pdf, docx, markdown resources | task | one step | TODO |
 | Opening a FML unit (double-click), with its dependencies and their technologies | `LoadResourceAction`, `CompilationUnitResourceImpl`, `FMLEditor` | task, then EDT (view) | one task per technology to activate and per unit to load (timed), technologies activated in the background | IN PROGRESS (17.5 s → 11.8 s) |

@@ -100,6 +100,23 @@ public abstract class Wizard implements HasPropertyChangeSupport {
 		}
 	}
 
+	/**
+	 * Insert a step at a given position (0-based) among the steps of this wizard
+	 */
+	public void addStep(int index, WizardStep step) {
+		if (step == null) {
+			return;
+		}
+		if (index < 0 || index > steps.size()) {
+			index = steps.size();
+		}
+		steps.add(index, step);
+		step.setWizard(this);
+		if (steps.size() == 1) {
+			currentStep = step;
+		}
+	}
+
 	public void removeStep(WizardStep step) {
 		if (step == null) {
 			return;
