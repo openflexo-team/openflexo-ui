@@ -79,6 +79,7 @@ import org.fife.ui.rsyntaxtextarea.TokenMakerFactory;
 import org.fife.ui.rsyntaxtextarea.parser.ParserNotice;
 import org.fife.ui.rtextarea.Gutter;
 import org.fife.ui.rtextarea.RTextScrollPane;
+import org.openflexo.p2pp.RawSource.RawSourceFragment;
 import org.openflexo.fml.controller.FMLPreferences;
 import org.openflexo.fml.controller.FMLTechnologyAdapterController;
 import org.openflexo.fml.controller.theme.FMLEditorTheme;
@@ -760,13 +761,23 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 			// When no parsed fragment, abort
 			return;
 		}
-		int beginIndex = node.getRawSource().getIndex(node.getLastParsedFragment().getStartPosition());
-		int endIndex = node.getRawSource().getIndex(node.getLastParsedFragment().getEndPosition());
+		// A fragment spanning several lines is reduced to its significant part (identifier, signature, nothing for a compilation unit)
+		RawSourceFragment fragment = node.getLastParsedFragment();
+		if (fragment.getStartPosition().getLine() != fragment.getEndPosition().getLine()) {
+			fragment = node.getHighlightFragment();
+		}
+		if (fragment == null) {
+			return;
+		}
+		int beginIndex = node.getRawSource().getIndex(fragment.getStartPosition());
+		int endIndex = node.getRawSource().getIndex(fragment.getEndPosition());
 		// System.out.println("Fragment: "+node.getLastParsedFragment());
 		// System.out.println("On selectionne "+beginIndex+"-"+endIndex);
 		try {
 			Rectangle viewRect = textArea.modelToView(beginIndex);
 			if (viewRect != null && scrollPane != null && scrollPane.getBounds() != null) {
+				// Keep two lines visible above the object
+				viewRect.y = Math.max(0, viewRect.y - 2 * viewRect.height);
 				viewRect.height = scrollPane.getBounds().height - 20;
 				// Scroll to make the rectangle visible
 				textArea.scrollRectToVisible(viewRect);
