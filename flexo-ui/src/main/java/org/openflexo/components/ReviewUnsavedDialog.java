@@ -38,8 +38,11 @@
 
 package org.openflexo.components;
 
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.logging.Logger;
 
+import javax.swing.JButton;
 import javax.swing.JFrame;
 
 import org.openflexo.ApplicationContext;
@@ -86,6 +89,17 @@ public class ReviewUnsavedDialog extends JFIBDialog<ResourceSavingInfo> {
 				new ResourceSavingInfo(resourceManager), frame, true, FlexoLocalization.getMainLocalizer());
 		this.resourceManager = resourceManager;
 		setTitle("Save modified resources");
+
+		// The Save button has the focus when the dialog opens: the resources can be saved with the keyboard only
+		addWindowListener(new WindowAdapter() {
+			@Override
+			public void windowOpened(WindowEvent e) {
+				JButton saveButton = getRootPane().getDefaultButton();
+				if (saveButton != null) {
+					saveButton.requestFocusInWindow();
+				}
+			}
+		});
 
 	}
 
