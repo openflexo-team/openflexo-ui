@@ -4,6 +4,7 @@ import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.List;
 
@@ -55,9 +56,11 @@ public class FMLRSyntaxTextArea extends RSyntaxTextArea implements DocumentListe
 
 	private static final String REINDENT = "reindent";
 
-	/** Cmd+I on macOS, Ctrl+I elsewhere: "Correct Indentation" of Eclipse */
-	static final KeyStroke REINDENT_KEY_STROKE = KeyStroke.getKeyStroke(KeyEvent.VK_I,
-			Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx());
+	/**
+	 * Cmd+Shift+F on macOS, Ctrl+Shift+F elsewhere: "Format" of Eclipse. (Cmd+I is the shortcut of the inspector in the application.)
+	 */
+	static final KeyStroke REINDENT_KEY_STROKE = KeyStroke.getKeyStroke(KeyEvent.VK_F,
+			Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx() | InputEvent.SHIFT_DOWN_MASK);
 
 	private Action reindentAction;
 
