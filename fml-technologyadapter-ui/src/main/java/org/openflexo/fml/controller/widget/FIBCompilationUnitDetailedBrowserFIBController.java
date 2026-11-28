@@ -175,6 +175,13 @@ public class FIBCompilationUnitDetailedBrowserFIBController extends FMLFIBContro
 		}
 	}
 
+	/**
+	 * Once the text is parsed, the objects added from the model are located in it: the browser can sort them again
+	 */
+	void textHasBeenParsed() {
+		SwingUtilities.invokeLater(() -> getPropertyChangeSupport().firePropertyChange("getContents(FMLObject)", false, true));
+	}
+
 	public void setBrowser(FIBCompilationUnitDetailedBrowser browser) {
 		this.browser = browser;
 	}

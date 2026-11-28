@@ -68,6 +68,9 @@ public class FIBCompilationUnitDetailedBrowser extends FIBBrowserView<FMLCompila
 		super(compilationUnit, controller, FIB_FILE,
 				controller != null ? controller.getTechnologyAdapter(FMLTechnologyAdapter.class).getLocales() : null);
 		this.fmlEditor = fmlEditor;
+		if (fmlEditor != null) {
+			fmlEditor.addParsingListener(evt -> getFIBController().textHasBeenParsed());
+		}
 		SwingUtilities.invokeLater(() -> {
 			if (getFIBView("browser") instanceof JFIBBrowserWidget) {
 				JFIBBrowserWidget<FMLObject> browser = (JFIBBrowserWidget<FMLObject>) getFIBView("browser");

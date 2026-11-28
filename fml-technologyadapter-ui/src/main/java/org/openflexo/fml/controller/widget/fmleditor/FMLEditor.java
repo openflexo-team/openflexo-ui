@@ -52,6 +52,7 @@ import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -97,6 +98,8 @@ import org.openflexo.foundation.fml.FMLObject;
 import org.openflexo.foundation.fml.FMLPrettyPrintable;
 import org.openflexo.foundation.fml.FMLTechnologyAdapter;
 import org.openflexo.foundation.fml.FMLValidationReport;
+import org.openflexo.foundation.fml.FlexoConcept;
+import org.openflexo.foundation.fml.VirtualModel;
 import org.openflexo.foundation.fml.parser.FMLObjectNode;
 import org.openflexo.foundation.fml.parser.fmlnodes.FMLCompilationUnitNode;
 import org.openflexo.p2pp.P2PPNode;
@@ -639,10 +642,48 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 			if (parser != null) {
 				parser.validate(fmlResource.getCompilationUnit());
 			}
+
+			// An object added from the model has no location in the text until the text is parsed: the browser could not sort it and the
+			// editor could not highlight it. The text is the one of the model, so this parsing is not an edition
+			if (parser != null && hasObjectWithoutSource(fmlResource.getCompilationUnit().getVirtualModel())) {
+				SwingUtilities.invokeLater(this::parseImmediately);
+			}
 		}
 
 		updateFMLAsTextRequested = false;
 
+	}
+
+	/**
+	 * True when a concept, a property or a behaviour of the supplied concept (or of its nested concepts) has not been located in the text
+	 */
+	private static boolean hasObjectWithoutSource(FlexoConcept concept) {
+		if (concept == null) {
+			return false;
+		}
+		List<FMLPrettyPrintable> objects = new ArrayList<>();
+		objects.addAll(concept instanceof VirtualModel ? ((VirtualModel) concept).getAllRootFlexoConcepts()
+				: concept.getEmbeddedFlexoConcepts());
+		objects.addAll(concept.getDeclaredProperties());
+		objects.addAll(concept.getDeclaredFlexoBehaviours());
+		for (FMLPrettyPrintable object : objects) {
+			if (object.getPrettyPrintDelegate() == null || !object.getPrettyPrintDelegate().hasSource()) {
+				return true;
+			}
+			if (object instanceof FlexoConcept && hasObjectWithoutSource((FlexoConcept) object)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Listen to the parsings of the text: the locations of the objects in the text are then up to date
+	 */
+	public void addParsingListener(PropertyChangeListener listener) {
+		if (parser != null) {
+			parser.getPropertyChangeSupport().addPropertyChangeListener(FMLEditorParser.PROPERTY_COMPILATION_UNIT, listener);
+		}
 	}
 
 	/**
