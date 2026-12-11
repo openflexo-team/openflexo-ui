@@ -79,6 +79,7 @@ import org.openflexo.fml.controller.action.CreatePrimitiveRoleInitializer;
 import org.openflexo.fml.controller.action.CreateTechnologyRoleInitializer;
 import org.openflexo.fml.controller.action.CreateTopLevelVirtualModelInitializer;
 import org.openflexo.fml.controller.action.CreateTypeDeclarationInitializer;
+import org.openflexo.fml.controller.action.CreateElementImportInitializer;
 import org.openflexo.fml.controller.action.CreateVirtualModelImportInitializer;
 import org.openflexo.fml.controller.action.DeclareNewVariableActionInitializer;
 import org.openflexo.fml.controller.action.DeleteCompilationUnitInitializer;
@@ -288,6 +289,7 @@ public class FMLTechnologyAdapterController extends TechnologyAdapterController<
 		new AddUseDeclarationInitializer(actionInitializer);
 		new CreateTypeDeclarationInitializer(actionInitializer);
 		new CreateVirtualModelImportInitializer(actionInitializer);
+		new CreateElementImportInitializer(actionInitializer);
 		new LocalizeCompilationUnitInitializer(actionInitializer);
 
 		new CreateTechnologyRoleInitializer(actionInitializer);

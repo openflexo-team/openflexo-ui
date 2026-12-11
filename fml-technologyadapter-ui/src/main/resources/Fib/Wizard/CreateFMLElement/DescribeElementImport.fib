@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Panel id="0" align="left" borderTop="0" borderLeft="0"
+	trackViewPortHeight="true" trackViewPortWidth="true" borderBottom="0"
+	border="empty" sizeAdjustment="OriginalSize" layout="twocols"
+	borderRight="0"
+	controllerClassName="org.openflexo.view.controller.FlexoFIBController">
+	<Label id="1" label="technology" index="0" localize="true"
+		constraints="twocols(expandHorizontally=false;expandVertically=false;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=20;location=left)"
+		name="TechnologyLabel" />
+	<DropDown id="2" index="1" autoSelectFirstRow="true"
+		iteratorClassName="org.openflexo.foundation.technologyadapter.TechnologyAdapter"
+		showText="true" list="data.availableTechnologyAdapters" showIcon="true"
+		icon="controller.getTechnologyAdapterController(object).technologyIcon"
+		format="object.name" data="data.technologyAdapter" localize="true"
+		manageDynamicModel="true"
+		constraints="twocols(expandHorizontally=true;expandVertically=false;insetsBottom=0;insetsLeft=10;insetsRight=20;insetsTop=20;location=right)"
+		name="TechnologyDD" />
+	<Label id="41" label="resource_type" index="2" localize="true"
+		constraints="twocols(expandHorizontally=false;expandVertically=false;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=5;location=left)"
+		name="ResourceTypeLabel" />
+	<DropDown id="42" index="3" autoSelectFirstRow="true"
+		iteratorClassName="java.lang.Class"
+		showText="true" list="data.availableResourceTypes" showIcon="false"
+		format="object.simpleName" data="data.resourceType" localize="false"
+		manageDynamicModel="true"
+		constraints="twocols(expandHorizontally=true;expandVertically=false;insetsBottom=0;insetsLeft=10;insetsRight=20;insetsTop=5;location=right)"
+		name="ResourceTypeDD" />
+	<Label id="3" label="resource" index="4" localize="true"
+		constraints="twocols(expandHorizontally=false;expandVertically=false;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=5;location=left)"
+		name="ResourceLabel" />
+	<Custom id="4" index="5"
+		componentClassName="org.openflexo.components.widget.FIBResourceSelector"
+		dataClassForComponent="org.openflexo.foundation.technologyadapter.TechnologyAdapterResource"
+		localize="true" manageDynamicModel="true" data="data.resource"
+		enable="(data.resourceType != null)"
+		constraints="twocols(expandHorizontally=true;expandVertically=false;insetsBottom=0;insetsLeft=10;insetsRight=20;insetsTop=5;location=right)"
+		name="ResourceSelector">
+		<Assignment id="46" variable="component.resourceManager" value="data.serviceManager.resourceManager" mandatory="true" />
+		<Assignment id="47" variable="component.technologyAdapter" value="data.technologyAdapter" />
+		<Assignment id="48" variable="component.resourceDataClass" value="data.resourceDataClass" />
+	</Custom>
+	<Label id="5" label="kind_of_element" index="6" localize="true"
+		constraints="twocols(expandHorizontally=false;expandVertically=false;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=5;location=left)"
+		name="SelectorLabel" />
+	<DropDown id="6" index="7" autoSelectFirstRow="true"
+		iteratorClassName="org.openflexo.view.controller.ElementSelectorDescriptor"
+		showText="true" list="data.elementSelectors" showIcon="false"
+		format="object.label" data="data.elementSelector" localize="false"
+		manageDynamicModel="true" enable="(data.resourceType != null)"
+		constraints="twocols(expandHorizontally=true;expandVertically=false;insetsBottom=0;insetsLeft=10;insetsRight=20;insetsTop=5;location=right)"
+		name="SelectorDD" />
+	<Label id="7" label="element_to_import" index="8" localize="true"
+		constraints="twocols(expandHorizontally=false;expandVertically=false;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=5;location=left)"
+		name="ElementLabel" />
+	<FIBReferencedComponent id="8" index="9"
+		dynamicComponentFile="data.selectorComponentFile" data="data"
+		localize="true" manageDynamicModel="true" opaque="false"
+		constraints="twocols(expandHorizontally=true;expandVertically=false;insetsBottom=0;insetsLeft=10;insetsRight=20;insetsTop=5;location=right)"
+		name="ElementSelectorWidget">
+		<ReferenceAssignment id="9" mandatory="true"
+			variable="controller.flexoController" value="controller.flexoController" />
+	</FIBReferencedComponent>
+	<Label id="12" label="resource_alias" index="10" localize="true"
+		constraints="twocols(expandHorizontally=false;expandVertically=false;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=5;location=left)"
+		name="ResourceAliasLabel" />
+	<TextField id="13" index="11" data="data.resourceAlias"
+		enable="data.resourceAliasEditable" columns="15" localize="true"
+		constraints="twocols(expandHorizontally=true;expandVertically=false;insetsBottom=0;insetsLeft=10;insetsRight=20;insetsTop=5;location=right)"
+		name="ResourceAliasTF" />
+	<Label id="14" label="declare_alias" index="12" localize="true"
+		constraints="twocols(expandHorizontally=false;expandVertically=false;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=5;location=left)"
+		name="DeclareAliasLabel" />
+	<Panel id="15" index="13" layout="border" border="empty" borderTop="0"
+		borderLeft="0" borderRight="0" borderBottom="0"
+		constraints="twocols(expandHorizontally=true;expandVertically=false;insetsBottom=0;insetsLeft=10;insetsRight=20;insetsTop=5;location=right)"
+		name="AliasPanel">
+		<CheckBox id="16" index="0" selected="true" data="data.declareAlias"
+			localize="true" constraints="border(location=west)"
+			name="DeclareAliasCB" />
+		<TextField id="17" index="1" data="data.alias" enable="data.declareAlias"
+			columns="15" localize="true" constraints="border(location=center)"
+			name="AliasTF" />
+	</Panel>
+	<FIBVariable id="18"
+		type="org.openflexo.fml.controller.action.CreateElementImportWizard$DescribeElementImport"
+		name="data" />
+	<LocalizedDictionary id="19">
+		<Localized id="20" key="technology" lang="English" value="Technology" />
+		<Localized id="21" key="technology" lang="French" value="Technologie" />
+		<Localized id="22" key="technology" lang="Dutch" value="Technologie" />
+		<Localized id="23" key="resource" lang="English" value="Resource" />
+		<Localized id="24" key="resource" lang="French" value="Ressource" />
+		<Localized id="25" key="resource" lang="Dutch" value="Bron" />
+		<Localized id="26" key="kind_of_element" lang="English" value="Kind of element" />
+		<Localized id="27" key="kind_of_element" lang="French" value="Type d'élément" />
+		<Localized id="28" key="kind_of_element" lang="Dutch" value="Soort element" />
+		<Localized id="29" key="element_to_import" lang="English" value="Element to import" />
+		<Localized id="30" key="element_to_import" lang="French" value="Élément à importer" />
+		<Localized id="31" key="element_to_import" lang="Dutch" value="Te importeren element" />
+		<Localized id="35" key="resource_alias" lang="English" value="Alias of the resource" />
+		<Localized id="36" key="resource_alias" lang="French" value="Alias de la ressource" />
+		<Localized id="37" key="resource_alias" lang="Dutch" value="Alias van de bron" />
+		<Localized id="38" key="declare_alias" lang="English" value="Alias of the element" />
+		<Localized id="39" key="declare_alias" lang="French" value="Alias de l'élément" />
+		<Localized id="40" key="declare_alias" lang="Dutch" value="Alias van het element" />
+		<Localized id="43" key="resource_type" lang="English" value="Type of resource" />
+		<Localized id="44" key="resource_type" lang="French" value="Type de ressource" />
+		<Localized id="45" key="resource_type" lang="Dutch" value="Soort bron" />
+	</LocalizedDictionary>
+</Panel>

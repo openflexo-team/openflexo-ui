@@ -59,6 +59,7 @@ import org.openflexo.connie.type.CustomType;
 import org.openflexo.connie.type.TypeUtils;
 import org.openflexo.foundation.FlexoObject;
 import org.openflexo.foundation.FlexoProject;
+import org.openflexo.foundation.InnerResourceData;
 import org.openflexo.foundation.fml.FMLTechnologyAdapter;
 import org.openflexo.foundation.fml.FlexoBehaviour;
 import org.openflexo.foundation.fml.FlexoBehaviourArgument;
@@ -678,6 +679,75 @@ public abstract class TechnologyAdapterController<TA extends TechnologyAdapter<T
 		if (returned == null) {
 			returned = makeCustomTypeEditor(typeClass);
 			customTypeEditors.put(typeClass, returned);
+		}
+		return returned;
+	}
+
+	private List<ElementSelectorDescriptor> elementSelectors;
+
+	/**
+	 * Hook where a technology adapter declares, with {@link #registerElementSelector}, the selectors of the elements of its resources.
+	 * Called once, the first time the selectors are asked for. Does nothing by default: a technology adapter with no selector offers no
+	 * element to choose (in the import of an element in FML, for instance).
+	 */
+	protected void initializeElementSelectors() {
+	}
+
+	/**
+	 * Declares a selector of the elements of a kind of resource
+	 *
+	 * @param resourceType
+	 *            the kind of resource whose elements are selected (subclasses included)
+	 * @param labelKey
+	 *            the key of the name of the selector (the kind of element), in the dictionary of this technology adapter
+	 * @param elementType
+	 *            the type of the elements selected
+	 * @param componentFile
+	 *            the {@code .fib} showing the selector, whose data is an {@link ElementSelection}
+	 */
+	protected final void registerElementSelector(Class<? extends TechnologyAdapterResource<?, TA>> resourceType, String labelKey,
+			Class<? extends InnerResourceData<?>> elementType, Resource componentFile) {
+		if (elementSelectors == null) {
+			elementSelectors = new ArrayList<>();
+		}
+		elementSelectors.add(new ElementSelectorDescriptor(this, resourceType, labelKey, elementType, componentFile));
+	}
+
+	/**
+	 * @return all the selectors of elements this technology adapter declares, in their order of declaration
+	 */
+	public List<ElementSelectorDescriptor> getElementSelectors() {
+		if (elementSelectors == null) {
+			elementSelectors = new ArrayList<>();
+			initializeElementSelectors();
+		}
+		return Collections.unmodifiableList(elementSelectors);
+	}
+
+	/**
+	 * @return the selectors of elements that apply to the resources of the supplied type
+	 */
+	public List<ElementSelectorDescriptor> getElementSelectors(Class<?> resourceType) {
+		List<ElementSelectorDescriptor> returned = new ArrayList<>();
+		for (ElementSelectorDescriptor selector : getElementSelectors()) {
+			if (selector.isApplicable(resourceType)) {
+				returned.add(selector);
+			}
+		}
+		return returned;
+	}
+
+	/**
+	 * @return the selectors of elements that apply to the supplied resource
+	 */
+	public List<ElementSelectorDescriptor> getElementSelectors(FlexoResource<?> resource) {
+		List<ElementSelectorDescriptor> returned = new ArrayList<>();
+		if (resource != null) {
+			for (ElementSelectorDescriptor selector : getElementSelectors()) {
+				if (selector.isApplicable(resource)) {
+					returned.add(selector);
+				}
+			}
 		}
 		return returned;
 	}
