@@ -171,6 +171,11 @@ public class TestFMLWizardFibs extends GenericFIBTestCase {
 	}
 
 	@Test
+	public void testDescribeVirtualModelImport() {
+		validateFIB("Fib/Wizard/CreateFMLElement/DescribeVirtualModelImport.fib");
+	}
+
+	@Test
 	public void testChooseOption() {
 		validateFIB("Fib/Wizard/DeclareInFlexoConcept/ChooseOption.fib");
 	}

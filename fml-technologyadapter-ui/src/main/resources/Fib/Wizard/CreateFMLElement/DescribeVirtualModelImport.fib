@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Panel id="0" align="left" borderTop="0" borderLeft="0"
+	trackViewPortHeight="true" trackViewPortWidth="true" borderBottom="0"
+	border="empty" sizeAdjustment="OriginalSize" layout="twocols"
+	borderRight="0"
+	controllerClassName="org.openflexo.view.controller.FlexoFIBController">
+	<Label id="1" label="virtual_model_to_import" index="0" localize="true"
+		constraints="twocols(expandHorizontally=false;expandVertically=false;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=20;location=left)"
+		name="VirtualModelLabel" />
+	<Custom id="2" index="1"
+		componentClassName="org.openflexo.fml.controller.widget.FIBVirtualModelSelector"
+		dataClassForComponent="org.openflexo.foundation.fml.rm.CompilationUnitResource"
+		localize="true" manageDynamicModel="true" data="data.importedResource"
+		constraints="twocols(expandHorizontally=true;expandVertically=false;insetsBottom=0;insetsLeft=10;insetsRight=20;insetsTop=20;location=right)"
+		name="VirtualModelSelector">
+		<Assignment id="3" variable="component.virtualModelLibrary"
+			value="data.virtualModelLibrary" mandatory="true" />
+	</Custom>
+	<Label id="4" label="declare_alias" index="2" localize="true"
+		constraints="twocols(expandHorizontally=false;expandVertically=false;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=5;location=left)"
+		name="DeclareAliasLabel" />
+	<Panel id="5" index="3" layout="border" border="empty" borderTop="0"
+		borderLeft="0" borderRight="0" borderBottom="0"
+		constraints="twocols(expandHorizontally=true;expandVertically=false;insetsBottom=0;insetsLeft=10;insetsRight=20;insetsTop=5;location=right)"
+		name="AliasPanel">
+		<CheckBox id="6" index="0" selected="true" data="data.declareAlias"
+			localize="true" constraints="border(location=west)"
+			name="DeclareAliasCB" />
+		<TextField id="7" index="1" data="data.alias" enable="data.declareAlias"
+			columns="15" localize="true" constraints="border(location=center)"
+			name="AliasTF" />
+	</Panel>
+	<FIBVariable id="8"
+		type="org.openflexo.fml.controller.action.CreateVirtualModelImportWizard$DescribeVirtualModelImport"
+		name="data" />
+	<LocalizedDictionary id="9">
+		<Localized id="10" key="virtual_model_to_import" lang="English" value="VirtualModel to import" />
+		<Localized id="11" key="virtual_model_to_import" lang="French" value="VirtualModel à importer" />
+		<Localized id="12" key="virtual_model_to_import" lang="Dutch" value="Te importeren VirtualModel" />
+		<Localized id="13" key="declare_alias" lang="English" value="Declare an alias" />
+		<Localized id="14" key="declare_alias" lang="French" value="Déclarer un alias" />
+		<Localized id="15" key="declare_alias" lang="Dutch" value="Een alias declareren" />
+	</LocalizedDictionary>
+</Panel>
