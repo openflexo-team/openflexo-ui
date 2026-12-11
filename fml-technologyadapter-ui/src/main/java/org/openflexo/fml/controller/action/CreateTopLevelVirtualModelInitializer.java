@@ -88,7 +88,7 @@ public class CreateTopLevelVirtualModelInitializer
 	@Override
 	protected Icon getEnabledIcon(
 			FlexoActionFactory<CreateTopLevelVirtualModel, RepositoryFolder<CompilationUnitResource, ?>, FMLObject> actionType) {
-		return IconFactory.getImageIcon(FMLIconLibrary.VIRTUAL_MODEL_ICON, IconLibrary.NEW_MARKER);
+		return IconFactory.getImageIcon(FMLIconLibrary.FML_ICON, IconLibrary.NEW_MARKER);
 	}
 
 }

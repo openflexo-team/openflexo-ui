@@ -50,6 +50,8 @@ import org.openflexo.foundation.fml.FMLObject;
 import org.openflexo.foundation.fml.action.CreateVirtualModelImport;
 import org.openflexo.gina.controller.FIBController.Status;
 import org.openflexo.icon.FMLIconLibrary;
+import org.openflexo.icon.IconFactory;
+import org.openflexo.icon.IconLibrary;
 import org.openflexo.view.controller.ActionInitializer;
 import org.openflexo.view.controller.ControllerActionInitializer;
 
@@ -71,7 +73,7 @@ public class CreateVirtualModelImportInitializer extends ActionInitializer<Creat
 
 	@Override
 	protected Icon getEnabledIcon(FlexoActionFactory<CreateVirtualModelImport, FMLCompilationUnit, FMLObject> actionType) {
-		return FMLIconLibrary.VIRTUAL_MODEL_ICON;
+		return IconFactory.getImageIcon(FMLIconLibrary.FML_ICON, IconLibrary.IMPORT);
 	}
 
 }

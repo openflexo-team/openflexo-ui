@@ -84,7 +84,7 @@ public class CreateContainedVirtualModelInitializer extends ActionInitializer<Cr
 
 	@Override
 	protected Icon getEnabledIcon(FlexoActionFactory<CreateContainedVirtualModel, FMLObject, FMLObject> actionType) {
-		return IconFactory.getImageIcon(FMLIconLibrary.VIRTUAL_MODEL_ICON, IconLibrary.NEW_MARKER);
+		return IconFactory.getImageIcon(FMLIconLibrary.FML_ICON, IconLibrary.NEW_MARKER);
 	}
 
 }

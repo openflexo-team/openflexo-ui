@@ -252,6 +252,8 @@ public class IconLibrary {
 
 	public static final IconMarker BIG_NEW_MARKER = new IconMarker(
 			new ImageIconResource(ResourceLocator.locateResource("Icons/Utils/Markers/Plus16x16.png")), 45, 0);
+	public static final IconMarker BIG_IMPORT_MARKER = new IconMarker(
+			new ImageIconResource(ResourceLocator.locateResource("Icons/Utils/Markers/Import16x16.png")), 45, 0);
 	public static final IconMarker BIG_GENERATE_MARKER = new IconMarker(
 			new ImageIconResource(ResourceLocator.locateResource("Icons/Utils/Markers/GenerateBig.gif")), 45, 0);
 

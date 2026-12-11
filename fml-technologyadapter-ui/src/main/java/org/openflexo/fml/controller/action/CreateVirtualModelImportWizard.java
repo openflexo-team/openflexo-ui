@@ -78,7 +78,7 @@ public class CreateVirtualModelImportWizard extends FlexoActionWizard<CreateVirt
 
 	@Override
 	public Image getDefaultPageImage() {
-		return IconFactory.getImageIcon(FMLIconLibrary.VIRTUAL_MODEL_BIG_ICON, IconLibrary.BIG_NEW_MARKER).getImage();
+		return IconFactory.getImageIcon(FMLIconLibrary.FML_BIG_ICON, IconLibrary.BIG_IMPORT_MARKER).getImage();
 	}
 
 	public DescribeVirtualModelImport getDescribeVirtualModelImport() {
