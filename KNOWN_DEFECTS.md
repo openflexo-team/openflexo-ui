@@ -90,3 +90,41 @@ element-focus feature is bound to the triple-click.
 **Original report** by `sylvain-openflexo`, 2025-01-20 (issue openflexo-ui#1):
 
 > Double-click user experience is somehow very annoying. If you select a part of a FML entity (for example a type of a variable), it select the whole element and you loose your initial selection which was only a part of that entity. This can be very annoying on large FML files...
+
+### UI-D-9 — Browser selection highlights a shifted zone after a model edit adds lines  ·  `IN PROGRESS`
+
+**GitHub:** [openflexo-team/openflexo-ui#14](https://github.com/openflexo-team/openflexo-ui/issues/14)
+
+**Problem.** After an edit made from the model (a wizard, the inspector) that adds or removes lines in the FML text — for example
+`New > VirtualModel import`, which adds an `import` line and possibly a `namespace` line — selecting an item in the browser of the
+compilation unit highlights a zone of the text shifted by the number of lines added above it. The defect existed before
+`New > VirtualModel import` (CORE-F-31): any model edit that changes the number of lines shifts the highlights.
+
+**Cause.** `FMLEditor.highlightObject` locates an object with the fragment of its pretty-print node, set by the last parsing of the
+text. A model edit prints the text again (`doUpdateFMLAsText`) but leaves the nodes with their locations in the previous text. The text
+was only parsed again when a concept, a property or a behaviour had no location at all (`hasObjectWithoutSource`): an added import,
+`use` or `namespace` did not trigger it, nor did lines added above objects that were already located.
+
+**Reproduce.** `TestFMLEditorModelTextParsing` (fml-technologyadapter-ui, UI test): three `CreateVirtualModelImport` in one action, then
+the location of a concept must be its place in the text shown. Without the fix, the location points three lines too early.
+
+**Fix (2026-12-11).** Whenever the text printed from the model changes, the editor parses it again (`requestParsingOfModelText`): the
+locations come from a real parsing of the text shown. This parsing is not an edition (`TextUpdate`: the resource is not marked modified).
+The requests are aggregated by a non-repeating Swing `Timer` restarted at each request (200 ms): the many notifications of one action
+(a wizard importing many objects) give a single parsing, once the event dispatch thread is free. A parsing is skipped when the user
+typed in between: the text area parses that text as any edit. The validation that followed each print is gone: the parsing validates
+the unit. A closed editor (`delete()`) no longer listens to the unit, so it neither prints nor parses after a model edit (found by the
+review: it parsed after each edit).
+
+**Consequences of the fix.** Every model edit is now followed by a full merge of the text (`updateWith`, imports, bindings, validation),
+as typing already was: a defect of the merge now shows after model edits too. The aggregation is by time, not by action: a background
+action that pauses more than 200 ms gets several parsings. The location of a new object comes 200 ms later than before.
+
+**Cost (measured 2026-12-11).** A parsing of a 300-line unit (`Containment.fml`) takes about 165 ms once warm (305 ms for the first),
+on the event dispatch thread, as the parsing after typing already does; it does not grow with repetition. A unit of about 1500 lines
+(formod `DomainModelDiagram.fml`) was not measured. If that cost matters, the alternative is to translate the locations through the
+modifications that `DerivedRawSource` (p2pp) applies to the parsed text, without parsing.
+
+**Left.** Not yet checked in the running application. Suspected by the review, not proven: a parsing on the event dispatch thread
+while a background action still edits the model (notifications dropped during the merge); an undo after a model action that also
+undoes edits of the merge.

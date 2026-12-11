@@ -52,7 +52,6 @@ import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -61,6 +60,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JViewport;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 import javax.swing.event.HyperlinkEvent;
@@ -98,8 +98,6 @@ import org.openflexo.foundation.fml.FMLObject;
 import org.openflexo.foundation.fml.FMLPrettyPrintable;
 import org.openflexo.foundation.fml.FMLTechnologyAdapter;
 import org.openflexo.foundation.fml.FMLValidationReport;
-import org.openflexo.foundation.fml.FlexoConcept;
-import org.openflexo.foundation.fml.VirtualModel;
 import org.openflexo.foundation.fml.parser.FMLObjectNode;
 import org.openflexo.foundation.fml.parser.fmlnodes.FMLCompilationUnitNode;
 import org.openflexo.p2pp.P2PPNode;
@@ -342,6 +340,12 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 		FMLPreferences fmlPreferences = getFMLPreferences();
 		if (fmlPreferences != null) {
 			fmlPreferences.getPropertyChangeSupport().removePropertyChangeListener(themeListener);
+		}
+		// A closed editor no longer follows the model: it would print and parse its text after each model edit (UI-D-9)
+		deleted = true;
+		modelTextParsingTimer.stop();
+		if (fmlResource.isLoaded()) {
+			fmlResource.getLoadedResourceData().getPropertyChangeSupport().removePropertyChangeListener(this);
 		}
 		textArea.setParser(null);
 		LanguageSupportFactory.get().unregister(textArea);
@@ -638,16 +642,12 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 				SwingUtilities.invokeLater(() -> viewport.setViewPosition(viewPosition));
 			}
 
-			// FML has changed, so we update validation decoration
-			if (parser != null) {
-				parser.validate(fmlResource.getCompilationUnit());
-			}
-
-			// An object added from the model has no location in the text until the text is parsed: the browser could not sort it and the
-			// editor could not highlight it. The text is the one of the model, so this parsing is not an edition
-			if (parser != null && hasObjectWithoutSource(fmlResource.getCompilationUnit().getVirtualModel())) {
-				SwingUtilities.invokeLater(this::parseImmediately);
-			}
+			// The objects are located in the text by the last parsing: an object added from the model has no location until the text is
+			// parsed again, and the others have locations in the previous text, shifted by any line added or removed above them (UI-D-9).
+			// The browser could not sort them and the editor would highlight the wrong zone. The text is the one of the model, so this
+			// parsing is not an edition (see TextUpdate). It also validates the unit again: the decorations of the validation follow the new
+			// text
+			requestParsingOfModelText();
 		}
 
 		updateFMLAsTextRequested = false;
@@ -655,26 +655,51 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 	}
 
 	/**
-	 * True when a concept, a property or a behaviour of the supplied concept (or of its nested concepts) has not been located in the text
+	 * Delay, in milliseconds, between the last text printed from the model and its parsing: the edits of one action (a wizard that imports
+	 * many objects, a refactoring) give a single parsing
 	 */
-	private static boolean hasObjectWithoutSource(FlexoConcept concept) {
-		if (concept == null) {
-			return false;
+	static final int MODEL_TEXT_PARSING_DELAY = 200;
+
+	/** Parses the text printed from the model once the model stops changing (see {@link #requestParsingOfModelText()}) */
+	private final Timer modelTextParsingTimer = new Timer(MODEL_TEXT_PARSING_DELAY, e -> parseModelText());
+
+	{
+		modelTextParsingTimer.setRepeats(false);
+	}
+
+	/** True once {@link #delete()} was called */
+	private boolean deleted = false;
+
+	/** How many times the text printed from the model was parsed again to locate its objects (for the tests) */
+	private int modelTextParsingCount = 0;
+
+	int getModelTextParsingCount() {
+		return modelTextParsingCount;
+	}
+
+	/**
+	 * Asks for a parsing of the text printed from the model, so that the locations of its objects in the text are up to date (UI-D-9).
+	 * The requests are aggregated: each one postpones the parsing by {@link #MODEL_TEXT_PARSING_DELAY}, and the timer only fires once the
+	 * event dispatch thread is free, so the many notifications of one action give one parsing
+	 */
+	private void requestParsingOfModelText() {
+		if (parser != null && !deleted) {
+			modelTextParsingTimer.restart();
 		}
-		List<FMLPrettyPrintable> objects = new ArrayList<>();
-		objects.addAll(concept instanceof VirtualModel ? ((VirtualModel) concept).getAllRootFlexoConcepts()
-				: concept.getEmbeddedFlexoConcepts());
-		objects.addAll(concept.getDeclaredProperties());
-		objects.addAll(concept.getDeclaredFlexoBehaviours());
-		for (FMLPrettyPrintable object : objects) {
-			if (object.getPrettyPrintDelegate() == null || !object.getPrettyPrintDelegate().hasSource()) {
-				return true;
-			}
-			if (object instanceof FlexoConcept && hasObjectWithoutSource((FlexoConcept) object)) {
-				return true;
-			}
+	}
+
+	/** True while a parsing of the text printed from the model is pending */
+	boolean isModelTextParsingPending() {
+		return modelTextParsingTimer.isRunning();
+	}
+
+	private void parseModelText() {
+		if (parser == null || deleted || !getTextArea().getText().equals(lastParsedText)) {
+			// The user typed since: the text area parses that text as any edit, the locations come from that parsing
+			return;
 		}
-		return false;
+		modelTextParsingCount++;
+		parseImmediately();
 	}
 
 	/**
