@@ -278,7 +278,7 @@ browser pasted as FML in the text. Decided with the user: a parsing that changes
 Accepted: the two undo histories (the text, the application) are logs of every change, the focus picks the one used; a right-click
 on edited text parses it.
 
-### UI-F-7 — The folder selector hides the directories of resources  ·  `IN PROGRESS`
+### UI-F-7 — The folder selector hides the directories of resources  ·  `DONE`
 
 **GitHub:** [openflexo-team/openflexo-ui#16](https://github.com/openflexo-team/openflexo-ui/issues/16)
 
@@ -312,3 +312,10 @@ is not shown: choosing a folder never opens a project.
 - The root folder of a resource center is never hidden. Seen in the running application (2026-12-14, a probe attached to it): a
   project opened on its own, outside any resource center, lists its own project resource, whose directory is the project root, so
   the first version of the filter hid the project entirely.
+
+**Resolution (2026-12-14).** Done in openflexo-ui (09ab213); checked in the running application. Left, accepted:
+- the repositories still hold a folder for every directory of a resource: only the selector filters them;
+- an open project inside a resource center appears twice, at the top level and in place of its directory, under the name of the
+  project (not `Foo.prj`);
+- the folder preselected by the `Instantiate` wizard (root of the instance repository) is not the object of the tree (root of the
+  global repository), so it may not be highlighted when the selector opens.
