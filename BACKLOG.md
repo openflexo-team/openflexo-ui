@@ -115,7 +115,7 @@ Status legend: `TODO` · `IN PROGRESS` · `BLOCKED` · `DONE` · `DEFERRED`.
 
 **Acceptance.** A shortcut that comments or uncomments the selected lines (or the current one), listed in the localized key bindings, with a test.
 
-**Done (2026-12-14).**
+**Done (2026-12-14, commit `b4cb39e`).**
 - Cmd+/ was already bound by RSyntaxTextArea, but on macOS and Windows only, and it never fires on a keyboard where `/` needs Shift
   (AZERTY, QWERTZ): Java does not see a `/` key there (checked on an AZERTY Mac: nothing happens).
 - `FMLRSyntaxTextArea` binds the RSyntaxTextArea toggle-comment action (`//`, given by `FMLTokenMaker`) to Cmd+7 (Ctrl+7 elsewhere,
