@@ -241,63 +241,112 @@ public class ContextualMenuManager {
 
 	public JPopupMenu makePopupMenu(FlexoObject focusedObject, MenuFilter filter) {
 		if (focusedObject != null) {
-			ContextualMenu contextualMenu = new ContextualMenu();
-			for (@SuppressWarnings("rawtypes")
-			FlexoActionFactory next : focusedObject.getActionList()) {
-				if (filter.acceptActionType(next) && getEditor().isActionVisible(next, focusedObject,
-						_selectionManager != null ? _selectionManager.getSelection() : null)) {
-					contextualMenu.putAction(next);
-				}
-			}
-			if (focusedObject instanceof FlexoConceptInstance) {
-				FlexoConceptInstance fci = (FlexoConceptInstance) focusedObject;
-				FlexoConcept commonConcept = fci.getFlexoConcept();
-				if (FlexoAction.isHomogeneousFlexoConceptInstanceSelection(focusedObject, _selectionManager.getSelection())) {
-					if (commonConcept.hasSynchronizationScheme() && fci instanceof VirtualModelInstance) {
-						contextualMenu.putAction(new SynchronizationSchemeActionFactory(commonConcept.getSynchronizationScheme(),
-								(VirtualModelInstance<?, ?>) fci));
-					}
-					if (commonConcept.hasActionScheme()) {
-						for (ActionScheme as : commonConcept.getAccessibleActionSchemes()) {
-							if (as.getVisibility() == Visibility.Public) {
-								ActionSchemeActionFactory factory = new ActionSchemeActionFactory(as, fci);
-								// The visibility of a behaviour (@Visible) is not the one of an action of the object action list
-								if (getEditor().isActionVisible((FlexoActionFactory) factory, fci, _selectionManager.getSelection())) {
-									contextualMenu.putAction(factory);
-								}
-							}
-						}
-					}
-					if (commonConcept.hasNavigationScheme()) {
-						for (NavigationScheme ns : commonConcept.getNavigationSchemes()) {
-							if (ns.getVisibility() == Visibility.Public) {
-								NavigationSchemeActionFactory factory = new NavigationSchemeActionFactory(ns, fci);
-								if (getEditor().isActionVisible((FlexoActionFactory) factory, fci, _selectionManager.getSelection())) {
-									contextualMenu.putAction(factory);
-								}
-							}
-						}
-					}
-					if (commonConcept.hasDeletionScheme()) {
-						for (DeletionScheme ds : commonConcept.getAccessibleDeletionSchemes()) {
-							if (ds.getVisibility() == Visibility.Public) {
-								contextualMenu.putAction(new DeletionSchemeActionFactory(ds, fci));
-							}
-						}
-					}
-					/*if (commonConcept instanceof VirtualModel) {
-						for (FlexoConcept rootConcept : ((VirtualModel) commonConcept).getAllRootFlexoConcepts()) {
-							AddFlexoConceptInstance<FMLRTVirtualModelInstance<VMI,?>>
-						}
-					}*/
-				}
-			}
-			_popupMenu = contextualMenu.makePopupMenu(focusedObject);
+			_popupMenu = buildContextualMenu(focusedObject, filter, currentSelection()).makePopupMenu(focusedObject);
 		}
 		else {
 			_popupMenu = new JPopupMenu();
 		}
 		return _popupMenu;
+	}
+
+	/**
+	 * Appends the actions of <code>focusedObject</code> to a menu built elsewhere (the menu of a text editor for instance), in their groups
+	 * and submenus, after a separator when the menu is not empty. The global selection is the one of the selection manager.
+	 *
+	 * @return true when at least one action was added
+	 */
+	public boolean addActionsTo(JPopupMenu menu, FlexoObject focusedObject, MenuFilter filter) {
+		if (focusedObject == null || getEditor() == null) {
+			return false;
+		}
+		ContextualMenu contextualMenu = buildContextualMenu(focusedObject, filter != null ? filter : ALL, currentSelection());
+		if (contextualMenu.isEmpty()) {
+			return false;
+		}
+		if (menu.getComponentCount() > 0) {
+			menu.addSeparator();
+		}
+		contextualMenu.fill(menu, focusedObject);
+		return true;
+	}
+
+	/**
+	 * A submenu holding the actions of <code>focusedObject</code>, in their groups and submenus, or null when it has none. The actions
+	 * apply to <code>focusedObject</code> alone (it is their global selection), whatever the current selection: a submenu for the
+	 * container of the selected object must not act on that object
+	 */
+	public JMenu makeSubMenu(String text, FlexoObject focusedObject, MenuFilter filter) {
+		if (focusedObject == null || getEditor() == null) {
+			return null;
+		}
+		Vector<FlexoObject> globalSelection = new Vector<>();
+		globalSelection.add(focusedObject);
+		ContextualMenu contextualMenu = buildContextualMenu(focusedObject, filter != null ? filter : ALL, globalSelection);
+		if (contextualMenu.isEmpty()) {
+			return null;
+		}
+		JMenu returned = new JMenu(text);
+		contextualMenu.fill(returned, focusedObject);
+		return returned;
+	}
+
+	private Vector<FlexoObject> currentSelection() {
+		return _selectionManager != null ? _selectionManager.getSelection() : null;
+	}
+
+	private ContextualMenu buildContextualMenu(FlexoObject focusedObject, MenuFilter filter, Vector<FlexoObject> globalSelection) {
+		ContextualMenu contextualMenu = new ContextualMenu(globalSelection);
+		for (@SuppressWarnings("rawtypes")
+		FlexoActionFactory next : focusedObject.getActionList()) {
+			if (filter.acceptActionType(next) && getEditor().isActionVisible(next, focusedObject,
+					globalSelection)) {
+				contextualMenu.putAction(next);
+			}
+		}
+		if (focusedObject instanceof FlexoConceptInstance) {
+			FlexoConceptInstance fci = (FlexoConceptInstance) focusedObject;
+			FlexoConcept commonConcept = fci.getFlexoConcept();
+			if (FlexoAction.isHomogeneousFlexoConceptInstanceSelection(focusedObject, globalSelection)) {
+				if (commonConcept.hasSynchronizationScheme() && fci instanceof VirtualModelInstance) {
+					contextualMenu.putAction(new SynchronizationSchemeActionFactory(commonConcept.getSynchronizationScheme(),
+							(VirtualModelInstance<?, ?>) fci));
+				}
+				if (commonConcept.hasActionScheme()) {
+					for (ActionScheme as : commonConcept.getAccessibleActionSchemes()) {
+						if (as.getVisibility() == Visibility.Public) {
+							ActionSchemeActionFactory factory = new ActionSchemeActionFactory(as, fci);
+							// The visibility of a behaviour (@Visible) is not the one of an action of the object action list
+							if (getEditor().isActionVisible((FlexoActionFactory) factory, fci, globalSelection)) {
+								contextualMenu.putAction(factory);
+							}
+						}
+					}
+				}
+				if (commonConcept.hasNavigationScheme()) {
+					for (NavigationScheme ns : commonConcept.getNavigationSchemes()) {
+						if (ns.getVisibility() == Visibility.Public) {
+							NavigationSchemeActionFactory factory = new NavigationSchemeActionFactory(ns, fci);
+							if (getEditor().isActionVisible((FlexoActionFactory) factory, fci, globalSelection)) {
+								contextualMenu.putAction(factory);
+							}
+						}
+					}
+				}
+				if (commonConcept.hasDeletionScheme()) {
+					for (DeletionScheme ds : commonConcept.getAccessibleDeletionSchemes()) {
+						if (ds.getVisibility() == Visibility.Public) {
+							contextualMenu.putAction(new DeletionSchemeActionFactory(ds, fci));
+						}
+					}
+				}
+				/*if (commonConcept instanceof VirtualModel) {
+					for (FlexoConcept rootConcept : ((VirtualModel) commonConcept).getAllRootFlexoConcepts()) {
+						AddFlexoConceptInstance<FMLRTVirtualModelInstance<VMI,?>>
+					}
+				}*/
+			}
+		}
+		return contextualMenu;
 	}
 
 	public void showPopupMenuForObject(FlexoObject focusedObject, Component invoker, Point position) {
@@ -320,6 +369,13 @@ public class ContextualMenuManager {
 
 	protected class ContextualMenu extends Hashtable<ActionGroup, ContextualMenuGroup> {
 		final Hashtable<ActionMenu, ContextualSubMenu> _subMenus = new Hashtable<>();
+
+		/** The global selection given to the actions of this menu */
+		final Vector<FlexoObject> globalSelection;
+
+		ContextualMenu(Vector<FlexoObject> globalSelection) {
+			this.globalSelection = globalSelection;
+		}
 
 		public Vector<ContextualMenuGroup> orderedGroups() {
 			Vector<ContextualMenuGroup> orderedGroups = new Vector<>(values());
@@ -394,25 +450,43 @@ public class ContextualMenuManager {
 		}
 
 		public JPopupMenu makePopupMenu(FlexoObject focusedObject) {
-			boolean addSeparator = false;
 			JPopupMenu returned = new JPopupMenu();
+			fill(returned, focusedObject);
+			return returned;
+		}
+
+		/** Appends the groups of this menu to <code>menu</code>, separated */
+		void fill(JPopupMenu menu, FlexoObject focusedObject) {
+			boolean addSeparator = false;
 			for (ContextualMenuGroup menuGroup : orderedGroups()) {
 				if (addSeparator) {
-					returned.addSeparator();
-					// System.out.println("------- Ajout de separator -------");
+					menu.addSeparator();
 				}
 				addSeparator = true;
-				// System.out.println("============= Groupe
-				// "+menuGroup._actionGroup.getLocalizedName());
 				for (ContextualSubMenu contextualSubMenu : menuGroup.orderedSubMenus()) {
-					JMenuItem item = contextualSubMenu.makeMenu(focusedObject);
-					returned.add(item);
+					menu.add(contextualSubMenu.makeMenu(focusedObject));
 				}
 				for (FlexoActionFactory<?, ?, ?> flexoActionFactory : menuGroup.orderedActions()) {
-					makeMenuItem(flexoActionFactory, focusedObject, returned);
+					makeMenuItem(flexoActionFactory, focusedObject, globalSelection, menu);
 				}
 			}
-			return returned;
+		}
+
+		/** Appends the groups of this menu to <code>menu</code>, separated */
+		void fill(JMenu menu, FlexoObject focusedObject) {
+			boolean addSeparator = false;
+			for (ContextualMenuGroup menuGroup : orderedGroups()) {
+				if (addSeparator) {
+					menu.addSeparator();
+				}
+				addSeparator = true;
+				for (ContextualSubMenu contextualSubMenu : menuGroup.orderedSubMenus()) {
+					menu.add(contextualSubMenu.makeMenu(focusedObject));
+				}
+				for (FlexoActionFactory<?, ?, ?> flexoActionFactory : menuGroup.orderedActions()) {
+					makeMenuItem(flexoActionFactory, focusedObject, globalSelection, menu);
+				}
+			}
 		}
 
 	}
@@ -472,6 +546,7 @@ public class ContextualMenuManager {
 		private final ContextualMenu parentMenu;
 
 		public ContextualSubMenu(ContextualMenu parentMenu, ActionMenu actionMenu) {
+			super(parentMenu.globalSelection);
 			_actionMenu = actionMenu;
 			this.parentMenu = parentMenu;
 		}
@@ -485,26 +560,12 @@ public class ContextualMenuManager {
 		}
 
 		public JMenu makeMenu(FlexoObject focusedObject) {
-			boolean addSeparator = false;
 			JMenu returned = new JMenu();
 			returned.setText(getActionMenu().getLocalizedName(controller.getModuleLocales()));
 			if (getActionMenu().getSmallIcon() != null) {
 				returned.setIcon(getActionMenu().getSmallIcon());
 			}
-			for (ContextualMenuGroup menuGroup : orderedGroups()) {
-				if (addSeparator) {
-					returned.addSeparator();
-				}
-				addSeparator = true;
-
-				for (ContextualSubMenu contextualSubMenu : menuGroup.orderedSubMenus()) {
-					JMenuItem item = contextualSubMenu.makeMenu(focusedObject);
-					returned.add(item);
-				}
-				for (FlexoActionFactory<?, ?, ?> flexoActionFactory : menuGroup.orderedActions()) {
-					makeMenuItem(flexoActionFactory, focusedObject, returned);
-				}
-			}
+			fill(returned, focusedObject);
 			return returned;
 		}
 
@@ -515,11 +576,28 @@ public class ContextualMenuManager {
 	}
 
 	private <A extends FlexoAction<A, T1, T2>, T1 extends FlexoObject, T2 extends FlexoObject> JMenuItem makeMenuItem(
-			FlexoActionFactory<A, T1, T2> actionType, FlexoObject focusedObject, JPopupMenu menu) {
+			FlexoActionFactory<A, T1, T2> actionType, FlexoObject focusedObject, Vector<FlexoObject> selection, JPopupMenu menu) {
+		MenuItemAction<A, T1, T2> action = makeMenuItemAction(actionType, focusedObject, selection);
+		return action != null ? configureMenuItem(menu.add(action), action, actionType) : null;
+	}
+
+	<A extends FlexoAction<A, T1, T2>, T1 extends FlexoObject, T2 extends FlexoObject> JMenuItem makeMenuItem(
+			FlexoActionFactory<A, T1, T2> actionType, FlexoObject focusedObject, Vector<FlexoObject> selection, JMenu menu) {
+		MenuItemAction<A, T1, T2> action = makeMenuItemAction(actionType, focusedObject, selection);
+		return action != null ? configureMenuItem(menu.add(action), action, actionType) : null;
+	}
+
+	/**
+	 * The action of a menu item: <code>actionType</code> on <code>focusedObject</code>, with a copy of <code>selection</code> as global
+	 * selection (the objects of a wrong type are discarded)
+	 */
+	@SuppressWarnings("unchecked")
+	private <A extends FlexoAction<A, T1, T2>, T1 extends FlexoObject, T2 extends FlexoObject> MenuItemAction<A, T1, T2> makeMenuItemAction(
+			FlexoActionFactory<A, T1, T2> actionType, FlexoObject focusedObject, Vector<FlexoObject> selection) {
 		try {
 			Vector<T2> globalSelection = new Vector<>();
-			if (_selectionManager != null) {
-				for (FlexoObject o : _selectionManager.getSelection()) {
+			if (selection != null) {
+				for (FlexoObject o : selection) {
 					try {
 						globalSelection.add((T2) o);
 					} catch (ClassCastException e) {
@@ -528,21 +606,7 @@ public class ContextualMenuManager {
 					}
 				}
 			}
-			MenuItemAction<A, T1, T2> action = new MenuItemAction<>(actionType, (T1) focusedObject, globalSelection, getEditor());
-			JMenuItem item = menu.add(action);
-
-			item.setText(action.getLocalizedActionName());
-
-			if (getEditor().getKeyStrokeFor(actionType) != null) {
-				item.setAccelerator(getEditor().getKeyStrokeFor(actionType));
-			}
-			if (getEditor().getEnabledIconFor(actionType) != null) {
-				item.setIcon(getEditor().getEnabledIconFor(actionType));
-			}
-			if (getEditor().getDisabledIconFor(actionType) != null) {
-				item.setDisabledIcon(getEditor().getDisabledIconFor(actionType));
-			}
-			return item;
+			return new MenuItemAction<>(actionType, (T1) focusedObject, globalSelection, getEditor());
 		} catch (ClassCastException exception) {
 			logger.warning(
 					"ClassCastException raised while trying to build FlexoAction " + actionType + " Exception: " + exception.getMessage());
@@ -550,30 +614,19 @@ public class ContextualMenuManager {
 		}
 	}
 
-	<A extends FlexoAction<A, T1, T2>, T1 extends FlexoObject, T2 extends FlexoObject> JMenuItem makeMenuItem(
-			FlexoActionFactory<A, T1, T2> actionType, FlexoObject focusedObject, JMenu menu) {
-		try {
-			MenuItemAction<A, T1, T2> action = new MenuItemAction<>(actionType, (T1) focusedObject,
-					_selectionManager != null ? (Vector<T2>) _selectionManager.getSelection() : null, getEditor());
-			JMenuItem item = menu.add(action);
-
-			item.setText(action.getLocalizedActionName());
-
-			if (getEditor().getKeyStrokeFor(actionType) != null) {
-				item.setAccelerator(getEditor().getKeyStrokeFor(actionType));
-			}
-			if (getEditor().getEnabledIconFor(actionType) != null) {
-				item.setIcon(getEditor().getEnabledIconFor(actionType));
-			}
-			if (getEditor().getDisabledIconFor(actionType) != null) {
-				item.setDisabledIcon(getEditor().getDisabledIconFor(actionType));
-			}
-			return item;
-		} catch (ClassCastException exception) {
-			logger.warning(
-					"ClassCastException raised while trying to build FlexoAction " + actionType + " Exception: " + exception.getMessage());
-			return null;
+	private <A extends FlexoAction<A, T1, T2>, T1 extends FlexoObject, T2 extends FlexoObject> JMenuItem configureMenuItem(JMenuItem item,
+			MenuItemAction<A, T1, T2> action, FlexoActionFactory<A, T1, T2> actionType) {
+		item.setText(action.getLocalizedActionName());
+		if (getEditor().getKeyStrokeFor(actionType) != null) {
+			item.setAccelerator(getEditor().getKeyStrokeFor(actionType));
 		}
+		if (getEditor().getEnabledIconFor(actionType) != null) {
+			item.setIcon(getEditor().getEnabledIconFor(actionType));
+		}
+		if (getEditor().getDisabledIconFor(actionType) != null) {
+			item.setDisabledIcon(getEditor().getDisabledIconFor(actionType));
+		}
+		return item;
 	}
 
 	private JPopupMenu _popupMenu;

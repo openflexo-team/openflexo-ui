@@ -45,6 +45,7 @@ import java.beans.PropertyChangeEvent;
 import java.util.logging.Logger;
 
 import javax.swing.AbstractAction;
+import javax.swing.Action;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
@@ -62,6 +63,7 @@ import org.openflexo.foundation.action.copypaste.PasteAction;
 import org.openflexo.icon.IconLibrary;
 import org.openflexo.view.controller.FlexoController;
 import org.openflexo.view.controller.model.ControllerModel;
+import org.openflexo.view.menu.FocusedEditCommands.Command;
 
 /**
  * 'Edit' menu
@@ -101,6 +103,17 @@ public class EditMenu extends FlexoMenu {
 		add(pasteItem = new PasteItem());
 		add(selectAllItem = new SelectAllItem());
 
+	}
+
+	/**
+	 * The undo and redo items follow the component that holds the focus: a text editor with its own undo history shows its state
+	 * (UI-F-6), any other component the undo history of the application
+	 */
+	@Override
+	public void refreshMenu() {
+		super.refreshMenu();
+		((UndoItem) undoItem).updateWithUndoManagerState();
+		((RedoItem) redoItem).updateWithUndoManagerState();
 	}
 
 	public FlexoUndoManager getUndoManager() {
@@ -162,7 +175,7 @@ public class EditMenu extends FlexoMenu {
 			}
 		}
 
-		private void updateWithUndoManagerState() {
+		void updateWithUndoManagerState() {
 			// Fixed OP-11 (DeadLock when opening several diagram in FME)
 			// This issue was caused be this method invokation during an application task (FlexoTask)
 			// This make a call to Swing (to enable/disable undo/redo item), and might lead to a DeadLock
@@ -171,7 +184,12 @@ public class EditMenu extends FlexoMenu {
 				SwingUtilities.invokeLater(() -> updateWithUndoManagerState());
 				return;
 			}
-			if (getUndoManager() != null) {
+			Action focused = FocusedEditCommands.focusedEditCommand(Command.UNDO);
+			if (focused != null) {
+				setEnabled(focused.isEnabled());
+				setText(_controller.getFlexoLocales().localizedForKey("undo"));
+			}
+			else if (getUndoManager() != null) {
 				setEnabled(getUndoManager().canUndo());
 				if (getUndoManager().canUndo()) {
 					setText(_controller.getFlexoLocales().localizedForKey("undo") + " (" + getUndoManager().getUndoPresentationName()
@@ -195,6 +213,9 @@ public class EditMenu extends FlexoMenu {
 
 		@Override
 		public void actionPerformed(ActionEvent event) {
+			if (FocusedEditCommands.performFocusedEditCommand(Command.UNDO)) {
+				return;
+			}
 			if (getUndoManager().canUndo()) {
 				String presentationName = getUndoManager().editToBeUndone().getPresentationName();
 				logger.info("Undoing: " + presentationName);
@@ -268,7 +289,7 @@ public class EditMenu extends FlexoMenu {
 			}
 		}
 
-		private void updateWithUndoManagerState() {
+		void updateWithUndoManagerState() {
 			// Fix a Deadlock Similar to OP-11 (DeadLock when opening a diagram in FME after redoing/undoing on some other)
 			// This issue was caused be this method invokation during an application task (FlexoTask)
 			// This make a call to Swing (to enable/disable undo/redo item), and might lead to a DeadLock
@@ -277,7 +298,12 @@ public class EditMenu extends FlexoMenu {
 				SwingUtilities.invokeLater(() -> updateWithUndoManagerState());
 				return;
 			}
-			if (getUndoManager() != null) {
+			Action focused = FocusedEditCommands.focusedEditCommand(Command.REDO);
+			if (focused != null) {
+				setEnabled(focused.isEnabled());
+				setText(_controller.getFlexoLocales().localizedForKey("redo"));
+			}
+			else if (getUndoManager() != null) {
 				setEnabled(getUndoManager().canRedo());
 				if (getUndoManager().canRedo()) {
 					setText(_controller.getFlexoLocales().localizedForKey("redo") + " (" + getUndoManager().getRedoPresentationName()
@@ -302,6 +328,9 @@ public class EditMenu extends FlexoMenu {
 
 		@Override
 		public void actionPerformed(ActionEvent event) {
+			if (FocusedEditCommands.performFocusedEditCommand(Command.REDO)) {
+				return;
+			}
 			if (getUndoManager().canRedo()) {
 				String presentationName = getUndoManager().editToBeRedone().getPresentationName();
 				logger.info("Redoing: " + presentationName);
@@ -325,6 +354,24 @@ public class EditMenu extends FlexoMenu {
 			super(_controller.getEditingContext().getCopyActionType(), CopyActionInitializer.ACCELERATOR, IconLibrary.COPY_ICON,
 					_controller);
 		}
+
+		@Override
+		public void itemWillShow() {
+			Action focused = FocusedEditCommands.focusedEditCommand(Command.COPY);
+			if (focused != null) {
+				setEnabled(focused.isEnabled());
+			}
+			else {
+				super.itemWillShow();
+			}
+		}
+
+		@Override
+		protected void fireActionPerformed(ActionEvent event) {
+			if (!FocusedEditCommands.performFocusedEditCommand(Command.COPY)) {
+				super.fireActionPerformed(event);
+			}
+		}
 	}
 
 	// ==============================================
@@ -337,6 +384,24 @@ public class EditMenu extends FlexoMenu {
 			super(_controller.getEditingContext().getPasteActionType(), PasteActionInitializer.ACCELERATOR, IconLibrary.PASTE_ICON,
 					_controller);
 		}
+
+		@Override
+		public void itemWillShow() {
+			Action focused = FocusedEditCommands.focusedEditCommand(Command.PASTE);
+			if (focused != null) {
+				setEnabled(focused.isEnabled());
+			}
+			else {
+				super.itemWillShow();
+			}
+		}
+
+		@Override
+		protected void fireActionPerformed(ActionEvent event) {
+			if (!FocusedEditCommands.performFocusedEditCommand(Command.PASTE)) {
+				super.fireActionPerformed(event);
+			}
+		}
 	}
 
 	// ==============================================
@@ -348,6 +413,24 @@ public class EditMenu extends FlexoMenu {
 		public CutItem() {
 			super(_controller.getEditingContext().getCutActionType(), CutActionInitializer.ACCELERATOR, IconLibrary.CUT_ICON, _controller);
 		}
+
+		@Override
+		public void itemWillShow() {
+			Action focused = FocusedEditCommands.focusedEditCommand(Command.CUT);
+			if (focused != null) {
+				setEnabled(focused.isEnabled());
+			}
+			else {
+				super.itemWillShow();
+			}
+		}
+
+		@Override
+		protected void fireActionPerformed(ActionEvent event) {
+			if (!FocusedEditCommands.performFocusedEditCommand(Command.CUT)) {
+				super.fireActionPerformed(event);
+			}
+		}
 	}
 
 	// ==============================================
@@ -358,6 +441,24 @@ public class EditMenu extends FlexoMenu {
 
 		public SelectAllItem() {
 			super(_controller.getEditingContext().getSelectAllActionType(), _controller);
+		}
+
+		@Override
+		public void itemWillShow() {
+			Action focused = FocusedEditCommands.focusedEditCommand(Command.SELECT_ALL);
+			if (focused != null) {
+				setEnabled(focused.isEnabled());
+			}
+			else {
+				super.itemWillShow();
+			}
+		}
+
+		@Override
+		protected void fireActionPerformed(ActionEvent event) {
+			if (!FocusedEditCommands.performFocusedEditCommand(Command.SELECT_ALL)) {
+				super.fireActionPerformed(event);
+			}
 		}
 	}
 

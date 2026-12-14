@@ -75,6 +75,8 @@ public class CopyActionInitializer extends ActionInitializer<CopyAction, FlexoOb
 	protected FlexoActionRunnable<CopyAction, FlexoObject, FlexoObject> getDefaultFinalizer() {
 		return (e, action) -> {
 			logger.info("Copy finalizer");
+			// The FML text of the objects goes to the system clipboard too: pasted in a text editor, it gives FML (UI-F-6)
+			FMLTextTransfer.putOnSystemClipboard(action.getGlobalSelectionAndFocusedObject());
 			getControllerActionInitializer().getController()
 					.setInfoMessage("Copied " + action.getClipboard().getLeaderClipboard().getOriginalContents().length + " objects", true);
 			return true;

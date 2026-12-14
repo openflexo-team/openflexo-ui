@@ -255,7 +255,8 @@ public class FMLCompilationUnitView extends JPanel implements SelectionSynchroni
 
 	@Override
 	public void fireObjectSelected(FlexoObject object) {
-		if (object instanceof FMLPrettyPrintable) {
+		// Selected from the caret of the editor: the user is reading that place of the text, it is not scrolled
+		if (object instanceof FMLPrettyPrintable && !getEditor().isSelectingFromCaret()) {
 			getEditor().clearHighlights();
 			getEditor().highlightObject((FMLPrettyPrintable) object);
 		}

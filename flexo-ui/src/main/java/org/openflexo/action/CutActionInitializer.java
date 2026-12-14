@@ -63,7 +63,15 @@ public class CutActionInitializer extends ActionInitializer<CutAction, FlexoObje
 
 	@Override
 	protected FlexoActionRunnable<CutAction, FlexoObject, FlexoObject> getDefaultInitializer() {
-		return (e, action) -> FlexoController.confirm(FlexoUILocalization.locales().localizedForKey("would_you_like_to_cut_those_objects"));
+		return (e, action) -> {
+			if (!FlexoController.confirm(FlexoUILocalization.locales().localizedForKey("would_you_like_to_cut_those_objects"))) {
+				return false;
+			}
+			// The FML text of the objects goes to the system clipboard too, before they are cut: pasted in a text editor, it gives FML
+			// (UI-F-6)
+			FMLTextTransfer.putOnSystemClipboard(action.getGlobalSelectionAndFocusedObject());
+			return true;
+		};
 	}
 
 	@Override

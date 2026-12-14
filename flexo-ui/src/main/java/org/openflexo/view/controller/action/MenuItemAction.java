@@ -119,6 +119,10 @@ public class MenuItemAction<A extends FlexoAction<A, T1, T2>, T1 extends FlexoOb
 		return editor;
 	}
 
+	public FlexoActionFactory<A, T1, T2> getActionFactory() {
+		return actionFactory;
+	}
+
 	public T1 getFocusedObject() {
 		if (actionSource != null) {
 			return actionSource.getFocusedObject();

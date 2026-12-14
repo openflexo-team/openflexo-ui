@@ -61,6 +61,11 @@ import org.openflexo.foundation.fml.parser.FMLCompilationUnitParser;
 import org.openflexo.foundation.fml.parser.ParseException;
 import org.openflexo.foundation.fml.rm.CompilationUnitResource;
 import org.openflexo.foundation.fml.rm.TextUpdate;
+import org.openflexo.foundation.action.FlexoUndoManager;
+import org.openflexo.foundation.action.FlexoUndoManager.IgnoreHandler;
+import org.openflexo.foundation.resource.PamelaResourceImpl.IgnoreLoadingEdits;
+import org.openflexo.pamela.undo.CompoundEdit;
+import org.openflexo.pamela.undo.UndoManager;
 import org.openflexo.pamela.validation.ValidationIssue;
 
 /**
@@ -139,6 +144,18 @@ public class FMLEditorParser extends AbstractParser {
 		return null;
 	}
 
+	/** Presentation name of the undo step of a parsing that changed the model */
+	static final String FML_TEXT_EDITION = "fml_text_edition";
+
+	/** The undo manager of the application, which records the edits of the model */
+	private FlexoUndoManager getUndoManager() {
+		if (getFMLResource() != null && getFMLResource().getServiceManager() != null
+				&& getFMLResource().getServiceManager().getEditingContext() != null) {
+			return getFMLResource().getServiceManager().getEditingContext().getUndoManager();
+		}
+		return null;
+	}
+
 	public FMLCompilationUnit getCompilationUnit() {
 		if (getFMLResource() != null) {
 			return getFMLResource().getCompilationUnit();
@@ -171,6 +188,8 @@ public class FMLEditorParser extends AbstractParser {
 		if (skipParsingOfLoadedText) {
 			skipParsingOfLoadedText = false;
 			if (editor.getTextArea().getText().equals(editor.getLastParsedText())) {
+				// The unit was parsed from this text when it was loaded: its objects are located in it
+				editor.setLocatedText(editor.getLastParsedText());
 				result.setParsedLines(0, editor.getTextArea().getLineCount());
 				// The notices were computed while the text area was still empty: the margin icons of all lines but the first were left
 				// out, they are added now that the text is there
@@ -222,7 +241,30 @@ public class FMLEditorParser extends AbstractParser {
 			// the resource of a FML that was only opened would be marked modified (see TextUpdate)
 			FMLCompilationUnit existingData = editor.getFMLResource().getCompilationUnit();
 			RequiresNewPrettyPrintListener pcListener = new RequiresNewPrettyPrintListener(existingData);
-			try (TextUpdate textUpdate = new TextUpdate(editor.getFMLResource(), parsedText.equals(editor.getLastParsedText()))) {
+			// Undo (UI-F-6): the edits of a parsing are one named step of the undo history of the application; those of a parsing of the
+			// same text (new pretty-print delegates, IDs) are no edition and are not recorded
+			boolean textUnchanged = parsedText.equals(editor.getLastParsedText());
+			FlexoUndoManager undoManager = getUndoManager();
+			IgnoreHandler ignoreHandler = null;
+			CompoundEdit textEdition = null;
+			if (undoManager != null) {
+				if (textUnchanged) {
+					undoManager.addToIgnoreHandlers(ignoreHandler = new IgnoreLoadingEdits(getFMLResource()));
+				}
+				else {
+					if (undoManager.isBeeingRecording()
+							&& UndoManager.UNIDENTIFIED_RECORDING.equals(undoManager.getCurrentEdition().getPresentationName())) {
+						// Edits made before outside any action: they stay a step of their own. Renaming that recording into the edition of
+						// the text would add it twice to the history (the undo history then stops at it once undone)
+						undoManager.stopRecording(undoManager.getCurrentEdition());
+					}
+					// Within an action (a recording with a name), the edits of the parsing are part of it
+					if (!undoManager.isBeeingRecording()) {
+						textEdition = undoManager.startRecording(FMLEditorLocalization.locales().localizedForKey(FML_TEXT_EDITION));
+					}
+				}
+			}
+			try (TextUpdate textUpdate = new TextUpdate(editor.getFMLResource(), textUnchanged)) {
 				existingData.updateWith(parsedCompilationUnit);
 				existingData.getTypingSpace().resolveUnresolvedTypes();
 
@@ -240,9 +282,17 @@ public class FMLEditorParser extends AbstractParser {
 
 				// Now revalidate all bindings
 				existingData.revalidateAllBindings();
+			} finally {
+				if (ignoreHandler != null) {
+					undoManager.removeFromIgnoreHandlers(ignoreHandler);
+				}
+				if (textEdition != null) {
+					undoManager.stopRecording(textEdition);
+				}
 			}
-			// The model is now in sync with this text
+			// The model is now in sync with this text, and its objects are located in it
 			editor.setLastParsedText(parsedText);
+			editor.setLocatedText(parsedText);
 
 			// We perform a full validation to detect validation issues
 			validate(existingData);

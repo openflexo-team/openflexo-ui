@@ -1,4 +1,12 @@
+behaviour_($0)=Behaviour ($0)
+compilation_unit=Compilation unit
+concept_($0)=Concept ($0)
+delete_($0)=Delete ($0)
+fml_does_not_parse=No FML action: the text does not parse
+fml_text_edition=FML text edit
 match_case=Match Case
+property_($0)=Property ($0)
 regex=Regex
 reindent=Re-indent
 text_not_found=Text not found
+virtual_model_($0)=VirtualModel ($0)

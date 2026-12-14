@@ -1,26 +1,35 @@
 package org.openflexo.fml.controller.widget.fmleditor;
 
+import java.awt.Component;
+import java.awt.Point;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.AbstractAction;
 import javax.swing.Action;
+import javax.swing.Icon;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.KeyStroke;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.text.BadLocationException;
 
+import org.openflexo.icon.IconLibrary;
+import org.openflexo.localization.FlexoLocalization;
 import org.openflexo.localization.LocalizedSwing;
+import org.openflexo.view.menu.FocusedEditCommands;
 
 import org.fife.rsta.ac.LanguageSupport;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.parser.ParserNotice;
+import org.fife.ui.rtextarea.RTextArea;
 import org.fife.ui.rtextarea.RTextAreaUI;
 
 /**
@@ -29,7 +38,7 @@ import org.fife.ui.rtextarea.RTextAreaUI;
  * Also implements the binding with the {@link FMLEditorParser} and management of parsing life-cycle
  *
  */
-public class FMLRSyntaxTextArea extends RSyntaxTextArea implements DocumentListener {
+public class FMLRSyntaxTextArea extends RSyntaxTextArea implements DocumentListener, FocusedEditCommands {
 
 	private final FMLEditor editor;
 	private FMLEditorParser parser;
@@ -78,6 +87,10 @@ public class FMLRSyntaxTextArea extends RSyntaxTextArea implements DocumentListe
 		return reindentAction;
 	}
 
+	/**
+	 * The menu of the text area: its text commands (undo, clipboard, select all), folding and re-indent. It is built once; the FML part,
+	 * which depends on the place clicked, is put in front of it each time it is shown (see {@link #configurePopupMenu(JPopupMenu)})
+	 */
 	@Override
 	protected JPopupMenu createPopupMenu() {
 		JPopupMenu popup = super.createPopupMenu();
@@ -86,8 +99,174 @@ public class FMLRSyntaxTextArea extends RSyntaxTextArea implements DocumentListe
 		return popup;
 	}
 
+	/**
+	 * The items of the text commands look like those of the FML commands in the other menus (UI-F-6): same label (from the dictionary of
+	 * the platform), icon and shortcut. RSyntaxTextArea removes their shortcuts and has its own labels. The shortcut is only shown: the
+	 * key is handled by the text area, as before.
+	 */
+	@Override
+	protected JMenuItem createPopupMenuItem(Action a) {
+		String key = null;
+		Icon icon = null;
+		KeyStroke shortcut = null;
+		int menuMask = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+		if (a == RTextArea.getAction(RTextArea.UNDO_ACTION)) {
+			key = "undo";
+			icon = IconLibrary.UNDO_ICON;
+			shortcut = KeyStroke.getKeyStroke(KeyEvent.VK_Z, menuMask);
+		}
+		else if (a == RTextArea.getAction(RTextArea.REDO_ACTION)) {
+			key = "redo";
+			icon = IconLibrary.REDO_ICON;
+			shortcut = KeyStroke.getKeyStroke(KeyEvent.VK_Y, menuMask);
+		}
+		else if (a == RTextArea.getAction(RTextArea.CUT_ACTION)) {
+			key = "cut";
+			icon = IconLibrary.CUT_ICON;
+			shortcut = KeyStroke.getKeyStroke(KeyEvent.VK_X, menuMask);
+		}
+		else if (a == RTextArea.getAction(RTextArea.COPY_ACTION)) {
+			key = "copy";
+			icon = IconLibrary.COPY_ICON;
+			shortcut = KeyStroke.getKeyStroke(KeyEvent.VK_C, menuMask);
+		}
+		else if (a == RTextArea.getAction(RTextArea.PASTE_ACTION)) {
+			key = "paste";
+			icon = IconLibrary.PASTE_ICON;
+			shortcut = KeyStroke.getKeyStroke(KeyEvent.VK_V, menuMask);
+		}
+		else if (a == RTextArea.getAction(RTextArea.DELETE_ACTION)) {
+			key = "delete";
+			icon = IconLibrary.DELETE_ICON;
+			shortcut = KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0);
+		}
+		else if (a == RTextArea.getAction(RTextArea.SELECT_ALL_ACTION)) {
+			key = "select_all";
+			shortcut = KeyStroke.getKeyStroke(KeyEvent.VK_A, menuMask);
+		}
+		if (key == null) {
+			return super.createPopupMenuItem(a);
+		}
+		JMenuItem item = new JMenuItem(a) {
+			@Override
+			public void setToolTipText(String text) {
+				// Ignored, as RSyntaxTextArea does: the actions set it when their text changes
+			}
+
+			@Override
+			protected void actionPropertyChanged(Action action, String propertyName) {
+				// The label is the one of the platform: the action renames itself ("Undo typing"), the item keeps its label
+				if (!Action.NAME.equals(propertyName) && !Action.ACCELERATOR_KEY.equals(propertyName)
+						&& !Action.SMALL_ICON.equals(propertyName)) {
+					super.actionPropertyChanged(action, propertyName);
+				}
+			}
+		};
+		item.setIcon(icon);
+		item.setAccelerator(shortcut);
+		// bind() only makes the item follow the language: its text is set here
+		item.setText(FlexoLocalization.getMainLocalizer().localizedForKey(key));
+		return LocalizedSwing.bind(item, FlexoLocalization.getMainLocalizer(), key);
+	}
+
+	/** The items of the FML part of the menu, put in front of it the last time it was shown */
+	private final List<Component> fmlMenuItems = new ArrayList<>();
+
+	/**
+	 * One menu for the text and for the FML (UI-F-6): the actions of the FML object at the place clicked, its enclosing objects as
+	 * submenus, then the text commands. A click outside the selection first moves the caret there, as in any IDE.
+	 */
+	@Override
+	protected void configurePopupMenu(JPopupMenu popupMenu) {
+		for (Component item : fmlMenuItems) {
+			popupMenu.remove(item);
+		}
+		fmlMenuItems.clear();
+		JPopupMenu fmlMenu = editor.makeFMLMenu(placeOfPopup());
+		if (fmlMenu != null) {
+			int index = 0;
+			for (Component item : fmlMenu.getComponents()) {
+				popupMenu.insert(item, index++);
+				fmlMenuItems.add(item);
+			}
+			JPopupMenu.Separator separator = new JPopupMenu.Separator();
+			popupMenu.insert(separator, index);
+			fmlMenuItems.add(separator);
+		}
+		super.configurePopupMenu(popupMenu);
+	}
+
+	/**
+	 * The position in the text that the menu is about: the one under the mouse, where the caret goes unless it is inside the selection;
+	 * the caret when the menu is opened from the keyboard
+	 */
+	int placeOfPopup() {
+		Point mouse = getMousePosition();
+		if (mouse == null) {
+			return getCaretPosition();
+		}
+		int offset = viewToModel2D(mouse);
+		if (offset < 0) {
+			return getCaretPosition();
+		}
+		if (offset < getSelectionStart() || offset > getSelectionEnd()) {
+			setCaretPosition(offset);
+		}
+		return offset;
+	}
+
 	public FMLEditor getEditor() {
 		return editor;
+	}
+
+	/**
+	 * While the text has the focus, the Edit menu of the application acts on the text (UI-F-6): its undo history (which also holds the
+	 * changes made to the model elsewhere, printed into the text) and the text clipboard
+	 */
+	// The undo and redo actions of RSyntaxTextArea are shared by every text area, their state is the one of the text area that updated
+	// it last: the Edit menu reads the undo history of this one
+	private final Action undoCommand = new AbstractAction() {
+		@Override
+		public boolean isEnabled() {
+			return isEditable() && canUndo();
+		}
+
+		@Override
+		public void actionPerformed(ActionEvent e) {
+			undoLastAction();
+		}
+	};
+
+	private final Action redoCommand = new AbstractAction() {
+		@Override
+		public boolean isEnabled() {
+			return isEditable() && canRedo();
+		}
+
+		@Override
+		public void actionPerformed(ActionEvent e) {
+			redoLastAction();
+		}
+	};
+
+	@Override
+	public Action getEditCommand(Command command) {
+		switch (command) {
+			case UNDO:
+				return undoCommand;
+			case REDO:
+				return redoCommand;
+			case CUT:
+				return RTextArea.getAction(RTextArea.CUT_ACTION);
+			case COPY:
+				return RTextArea.getAction(RTextArea.COPY_ACTION);
+			case PASTE:
+				return RTextArea.getAction(RTextArea.PASTE_ACTION);
+			case SELECT_ALL:
+				return RTextArea.getAction(RTextArea.SELECT_ALL_ACTION);
+			default:
+				return null;
+		}
 	}
 
 	/**
@@ -169,6 +348,52 @@ public class FMLRSyntaxTextArea extends RSyntaxTextArea implements DocumentListe
 		preventParsing = true;
 		super.setText(t);
 		preventParsing = false;
+	}
+
+	/**
+	 * Replace the text of this {@link FMLRSyntaxTextArea} by <code>t</code> while preventing a new parsing, changing only what differs: the
+	 * common beginning and end are kept, so are the folds, the caret and the view outside the change, and the change is a single step of the
+	 * undo history of the text (UI-F-6)
+	 */
+	public void replaceTextNoParsingAnalysis(String t) {
+		String current = getText();
+		int[] change = changedRange(current, t);
+		if (change == null) {
+			return;
+		}
+		unregisterParser();
+		preventParsing = true;
+		beginAtomicEdit();
+		try {
+			getDocument().remove(change[0], change[1]);
+			getDocument().insertString(change[0], t.substring(change[0], change[0] + change[2]), null);
+		} catch (BadLocationException e) {
+			// Cannot happen: the range comes from the text itself
+			super.setText(t);
+		} finally {
+			endAtomicEdit();
+			preventParsing = false;
+		}
+	}
+
+	/**
+	 * What changes from <code>before</code> to <code>after</code>: the start of the change, the length removed from <code>before</code>
+	 * and the length inserted from <code>after</code>; null when they are equal
+	 */
+	static int[] changedRange(String before, String after) {
+		if (before.equals(after)) {
+			return null;
+		}
+		int max = Math.min(before.length(), after.length());
+		int prefix = 0;
+		while (prefix < max && before.charAt(prefix) == after.charAt(prefix)) {
+			prefix++;
+		}
+		int suffix = 0;
+		while (suffix < max - prefix && before.charAt(before.length() - 1 - suffix) == after.charAt(after.length() - 1 - suffix)) {
+			suffix++;
+		}
+		return new int[] { prefix, before.length() - prefix - suffix, after.length() - prefix - suffix };
 	}
 
 	@Override

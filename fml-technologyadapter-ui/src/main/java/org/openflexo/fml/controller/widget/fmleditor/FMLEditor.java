@@ -40,6 +40,7 @@ package org.openflexo.fml.controller.widget.fmleditor;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Graphics2D;
 import java.awt.Paint;
 import java.awt.Point;
@@ -52,17 +53,23 @@ import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JViewport;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
+import javax.swing.event.CaretEvent;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
 import javax.swing.text.BadLocationException;
@@ -91,6 +98,9 @@ import org.openflexo.fml.controller.widget.FIBCompilationUnitDetailedBrowser;
 import org.openflexo.fml.controller.widget.FMLValidationPanel;
 import org.openflexo.fml.rstasupport.FMLLanguageSupport;
 import org.openflexo.foundation.OpenflexoRuntimeException;
+import org.openflexo.foundation.FlexoEditingContext;
+import org.openflexo.foundation.FlexoObject;
+import org.openflexo.foundation.action.FlexoActionFactory;
 import org.openflexo.foundation.FlexoServiceManager;
 import org.openflexo.foundation.fml.FMLCompilationUnit;
 import org.openflexo.foundation.fml.FMLModelFactory;
@@ -98,6 +108,11 @@ import org.openflexo.foundation.fml.FMLObject;
 import org.openflexo.foundation.fml.FMLPrettyPrintable;
 import org.openflexo.foundation.fml.FMLTechnologyAdapter;
 import org.openflexo.foundation.fml.FMLValidationReport;
+import org.openflexo.foundation.fml.FlexoBehaviour;
+import org.openflexo.foundation.fml.FlexoConcept;
+import org.openflexo.foundation.fml.FlexoProperty;
+import org.openflexo.foundation.fml.VirtualModel;
+import org.openflexo.foundation.fml.md.FMLMetaData;
 import org.openflexo.foundation.fml.parser.FMLObjectNode;
 import org.openflexo.foundation.fml.parser.fmlnodes.FMLCompilationUnitNode;
 import org.openflexo.p2pp.P2PPNode;
@@ -114,7 +129,11 @@ import org.openflexo.swing.layout.MultiSplitLayout.Divider;
 import org.openflexo.swing.layout.MultiSplitLayout.Leaf;
 import org.openflexo.swing.layout.MultiSplitLayout.Split;
 import org.openflexo.swing.layout.MultiSplitLayoutFactory;
+import org.openflexo.selection.ContextualMenuManager;
+import org.openflexo.selection.ContextualMenuManager.MenuFilter;
+import org.openflexo.selection.SelectionManager;
 import org.openflexo.view.controller.FlexoController;
+import org.openflexo.view.controller.action.MenuItemAction;
 import org.openflexo.view.controller.TechnologyAdapterControllerService;
 
 /**
@@ -240,6 +259,14 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 			}
 		});
 
+		// The object under the caret becomes the selection, once the caret stops moving (UI-F-6)
+		textArea.addCaretListener((CaretEvent e) -> {
+			// Only the moves of the user: not those of a text printed from the model
+			if (!deleted && !updatingFMLAsText) {
+				caretSelectionTimer.restart();
+			}
+		});
+
 		applyActiveTheme();
 		FMLPreferences fmlPreferences = getFMLPreferences();
 		if (fmlPreferences != null) {
@@ -344,6 +371,7 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 		// A closed editor no longer follows the model: it would print and parse its text after each model edit (UI-D-9)
 		deleted = true;
 		modelTextParsingTimer.stop();
+		caretSelectionTimer.stop();
 		if (fmlResource.isLoaded()) {
 			fmlResource.getLoadedResourceData().getPropertyChangeSupport().removePropertyChangeListener(this);
 		}
@@ -424,6 +452,208 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 
 	public FMLRSyntaxTextArea getTextArea() {
 		return textArea;
+	}
+
+	/** The controller of the application, null when the editor is used alone (tests) */
+	public FlexoController getFlexoController() {
+		return flexoController;
+	}
+
+	/** The selection manager of the application, null when the editor is used alone */
+	SelectionManager getSelectionManager() {
+		return flexoController != null ? flexoController.getSelectionManager() : null;
+	}
+
+	/** True when the text is the one the compilation unit was last in sync with */
+	public boolean isTextInSyncWithModel() {
+		return textArea.getText().equals(lastParsedText);
+	}
+
+	/**
+	 * True when the objects of the compilation unit are located in the text displayed: the text is the last one parsed. A text printed
+	 * from the model is in sync with it, but its objects are only located in it once it is parsed (UI-D-9)
+	 */
+	public boolean areObjectsLocatedInText() {
+		return textArea.getText().equals(locatedText);
+	}
+
+	/**
+	 * What the position <code>offset</code> of the text designates (UI-F-6).
+	 *
+	 * @param parseIfNeeded
+	 *            when the text was edited since its last parsing, parse it first (the objects are located by a parsing)
+	 */
+	public FMLTextContext getContextAt(int offset, boolean parseIfNeeded) {
+		if (parseIfNeeded && !areObjectsLocatedInText() && parser != null && !deleted) {
+			parseImmediately();
+		}
+		List<FMLObject> objects = new ArrayList<>();
+		boolean valid = areObjectsLocatedInText();
+		if (valid) {
+			FMLCompilationUnit cu = fmlResource.getCompilationUnit();
+			if (cu != null && cu.getPrettyPrintDelegate() instanceof FMLObjectNode) {
+				try {
+					int line = textArea.getLineOfOffset(offset);
+					int col = offset - textArea.getLineStartOffset(line);
+					for (FMLPrettyPrintable object : ((FMLObjectNode<?, ?, ?>) cu.getPrettyPrintDelegate()).getFMLObjectsAtLocation(line + 1,
+							col)) {
+						// An annotation (@URI, @Version...) designates the object it annotates
+						if (!(object instanceof FMLMetaData)) {
+							objects.add(object);
+						}
+					}
+				} catch (BadLocationException e) {
+					logger.warning("Unexpected " + e);
+				}
+				if (objects.isEmpty()) {
+					// Before or after the text of the unit (leading comments, trailing blank lines): the unit is the context
+					objects.add(cu);
+				}
+			}
+		}
+		return new FMLTextContext(offset, objects, valid);
+	}
+
+	/** Delay, in milliseconds, between the last move of the caret and the selection of the object under it */
+	static final int CARET_SELECTION_DELAY = 300;
+
+	private final Timer caretSelectionTimer = new Timer(CARET_SELECTION_DELAY, e -> selectObjectAtCaret());
+
+	{
+		caretSelectionTimer.setRepeats(false);
+	}
+
+	/** True while the selection follows the caret: the views showing the selection must not move the text */
+	private boolean selectingFromCaret = false;
+
+	/** True while the selection is set from the caret of this editor: the text must not be scrolled to the selected object */
+	public boolean isSelectingFromCaret() {
+		return selectingFromCaret;
+	}
+
+	/**
+	 * Makes the object under the caret the selection of the application, so that the inspector follows the text. Nothing happens while the
+	 * text holds edits not parsed yet: the objects are not located in it.
+	 */
+	void selectObjectAtCaret() {
+		// The user works in the text: the selection made elsewhere (browser, diagram) is left alone
+		if (deleted || !textArea.isFocusOwner() || !areObjectsLocatedInText()) {
+			return;
+		}
+		selectObject(getContextAt(textArea.getCaretPosition(), false).getDesignatedObject());
+	}
+
+	/**
+	 * The FML part of the contextual menu of the text at <code>offset</code> (UI-F-6): the actions of the object designated there, then one
+	 * submenu per enclosing behaviour, concept and compilation unit. The text is parsed first when it was edited since; when it does not
+	 * parse, a disabled item says so. The designated object becomes the selection, as for any contextual menu. Null when there is no
+	 * application (the editor used alone) or nothing to show.
+	 */
+	JPopupMenu makeFMLMenu(int offset) {
+		SelectionManager selectionManager = getSelectionManager();
+		if (selectionManager == null || selectionManager.getContextualMenuManager() == null) {
+			return null;
+		}
+		ContextualMenuManager menuManager = selectionManager.getContextualMenuManager();
+		FMLTextContext context = getContextAt(offset, true);
+		JPopupMenu menu = new JPopupMenu();
+		if (!context.areLocationsValid()) {
+			JMenuItem item = new JMenuItem(FMLEditorLocalization.locales().localizedForKey("fml_does_not_parse"));
+			item.setEnabled(false);
+			menu.add(item);
+			return menu;
+		}
+		FMLObject designated = context.getDesignatedObject();
+		selectObject(designated);
+		MenuFilter noClipboardActions = clipboardActionsFilter();
+		menuManager.addActionsTo(menu, designated, noClipboardActions);
+		boolean separator = menu.getComponentCount() > 0;
+		for (FMLObject enclosing : context.getEnclosingObjects()) {
+			JMenu subMenu = menuManager.makeSubMenu(labelOf(enclosing), enclosing, noClipboardActions);
+			if (subMenu != null) {
+				if (separator) {
+					menu.addSeparator();
+					separator = false;
+				}
+				subMenu.setIcon(flexoController.iconForObject(enclosing));
+				menu.add(subMenu);
+			}
+		}
+		nameDeletions(menu.getComponents());
+		return menu.getComponentCount() > 0 ? menu : null;
+	}
+
+	/**
+	 * The text has its own Delete (the next character): an FML deletion says which object it deletes ("Delete Concept Book"), and does not
+	 * show the Delete key, which deletes a character in the text
+	 */
+	private static void nameDeletions(Component[] items) {
+		for (Component item : items) {
+			if (item instanceof JMenu) {
+				nameDeletions(((JMenu) item).getMenuComponents());
+			}
+			else if (item instanceof JMenuItem && ((JMenuItem) item).getAction() instanceof MenuItemAction) {
+				MenuItemAction<?, ?, ?> action = (MenuItemAction<?, ?, ?>) ((JMenuItem) item).getAction();
+				if (action.getActionFactory().getActionCategory() == FlexoActionFactory.DELETE_ACTION_TYPE
+						&& action.getFocusedObject() instanceof FMLObject) {
+					((JMenuItem) item).setText(FMLEditorLocalization.locales().localizedForKeyWithParams("delete_($0)",
+							labelOf((FMLObject) action.getFocusedObject())));
+					// Its shortcut (the Delete key) deletes the next character in the text: it is not shown here
+					((JMenuItem) item).setAccelerator(null);
+				}
+			}
+		}
+	}
+
+	/**
+	 * In the text, copy, cut, paste and select all are those of the text (UI-F-6): the FML ones, which act on the selected objects, are
+	 * not offered by the menu of the text. They stay in the menus of the browsers.
+	 */
+	private MenuFilter clipboardActionsFilter() {
+		FlexoEditingContext editingContext = flexoController.getEditingContext();
+		if (editingContext == null) {
+			return null;
+		}
+		List<FlexoActionFactory<?, ?, ?>> excluded = Arrays.asList(editingContext.getCopyActionType(), editingContext.getCutActionType(),
+				editingContext.getPasteActionType(), editingContext.getSelectAllActionType());
+		return actionType -> !excluded.contains(actionType);
+	}
+
+	/** The text of the submenu of an enclosing object */
+	static String labelOf(FMLObject object) {
+		if (object instanceof FlexoBehaviour) {
+			return FMLEditorLocalization.locales().localizedForKeyWithParams("behaviour_($0)", object.getName());
+		}
+		if (object instanceof VirtualModel) {
+			return FMLEditorLocalization.locales().localizedForKeyWithParams("virtual_model_($0)", object.getName());
+		}
+		if (object instanceof FlexoConcept) {
+			return FMLEditorLocalization.locales().localizedForKeyWithParams("concept_($0)", object.getName());
+		}
+		if (object instanceof FlexoProperty) {
+			return FMLEditorLocalization.locales().localizedForKeyWithParams("property_($0)", object.getName());
+		}
+		if (object instanceof FMLCompilationUnit) {
+			return FMLEditorLocalization.locales().localizedForKey("compilation_unit");
+		}
+		if (object.getName() != null) {
+			return object.getName();
+		}
+		return object.getImplementedInterface() != null ? object.getImplementedInterface().getSimpleName() : object.toString();
+	}
+
+	/** Makes <code>object</code> the selection of the application, without scrolling the text to it */
+	void selectObject(FlexoObject object) {
+		SelectionManager selectionManager = getSelectionManager();
+		if (selectionManager == null || object == null) {
+			return;
+		}
+		selectingFromCaret = true;
+		try {
+			selectionManager.setSelectedObject(object);
+		} finally {
+			selectingFromCaret = false;
+		}
 	}
 
 	public List<ParserNotice> getParserNotices(int line) {
@@ -630,7 +860,8 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 			Point viewPosition = viewport != null ? viewport.getViewPosition() : null;
 
 			lastFML = newFML;
-			getTextArea().setTextNoParsingAnalysis(newFML);
+			// Only what changed is replaced: the folds, and the view, outside the change are kept, and the change is one undo step
+			getTextArea().replaceTextNoParsingAnalysis(newFML);
 			// The text comes from the model: they are in sync
 			lastParsedText = getTextArea().getText();
 
@@ -740,6 +971,13 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 		lastParsedText = text;
 	}
 
+	/** The text the objects of the compilation unit are located in: the last one parsed */
+	private String locatedText = null;
+
+	void setLocatedText(String text) {
+		locatedText = text;
+	}
+
 	private boolean modelWillChange = false;
 
 	protected void modelWillChange() {
@@ -813,8 +1051,14 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 	private Highlighter highlighter;
 	private HighlightPainter painter;
 
+	/** The highlights added by this editor: the others (selection, marked occurrences, parser notices) belong to the text area */
+	private final List<Object> highlightTags = new ArrayList<>();
+
 	public void clearHighlights() {
-		highlighter.removeAllHighlights();
+		for (Object tag : highlightTags) {
+			highlighter.removeHighlight(tag);
+		}
+		highlightTags.clear();
 	}
 
 	public void highlightObject(FMLPrettyPrintable object) {
@@ -848,7 +1092,7 @@ public class FMLEditor extends JPanel implements PropertyChangeListener, Hyperli
 				// Scroll to make the rectangle visible
 				textArea.scrollRectToVisible(viewRect);
 				// And add highlight
-				highlighter.addHighlight(beginIndex, endIndex, painter);
+				highlightTags.add(highlighter.addHighlight(beginIndex, endIndex, painter));
 			}
 		} catch (BadLocationException e) {
 			// TODO Auto-generated catch block

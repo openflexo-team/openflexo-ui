@@ -194,3 +194,78 @@ Entries `CORE-F-20` and `CORE-F-21` of `openflexo-core` already list completion 
 - The same cases are completed by the language server, as decided.
 - A test covers each case (see the `TestFMLEditor*` tests), and the response time on a representative model is measured.
 - The new texts are localized in English, French and Dutch.
+
+### UI-F-6 — One contextual menu in the FML editor, for the text and for the FML objects  ·  `IN PROGRESS`
+
+**Problem.** The FML editor shows two unrelated right-click menus. In the text (`FMLRSyntaxTextArea`), the menu of RSyntaxTextArea:
+undo/redo, cut/copy/paste, select all, folding, re-indent. On an object of a browser, the menu of `ContextualMenuManager`: the
+`FlexoAction`s of that object. No FML action can be reached from the text, and the two menus mean different things for the same
+command (copy, undo).
+
+**Verified (2026-12-14, reading the code).**
+- The text maps to objects through `FMLObjectNode.getFMLObjectAtLocation(row, col)`, used only by the triple-click. The locations are
+  those of the last parsed text (`FMLEditor.lastParsedText`).
+- Two undo stacks: keystrokes go to the `RUndoManager` of the text area; a `FlexoAction` goes to `FlexoUndoManager`, then the model is
+  printed again over the whole text (`setTextNoParsingAnalysis`, a `JTextComponent.setText`), which is also recorded by the
+  `RUndoManager`. The model edits done by a parse (`updateWith`) reach `FlexoUndoManager` as an unidentified recording: the FML
+  factory has the editing context, and its ignore handler is only active while deserializing.
+- Copy/paste: Cmd+C in the text is taken by the text area (text); Edit ▸ Copy of the menu bar runs `CopyAction` on the focused object
+  (FML). `FlexoClipboard` never touches the system clipboard.
+- An FML action run while the text holds unparsed edits works on a model that does not match the text; printing the model then
+  overwrites those edits.
+
+**Decided with the user (2026-12-14).**
+- Context: on a right-click, the caret goes to the click unless it is inside the selection. The designated object is the one whose
+  name (highlight fragment) holds the caret, else the innermost object around the caret; the enclosing objects go up to the
+  compilation unit.
+- The caret drives the global selection: the inspector follows the text.
+- One menu: the actions of the designated object, one submenu per enclosing object, then the text commands (edit), then the source
+  commands (re-indent, folding).
+- Text edited but not parsed yet: it is parsed before the menu shows; when it does not parse, the FML part is disabled.
+- Copy/paste: the focus decides. In the text it is always text; in a browser it is FML. An FML copy also puts the FML text of the
+  objects on the system clipboard, so that pasting it in the text gives FML, turned into objects by the parse.
+- Undo: in the FML editor the text is the reference. The model is printed into the text as a minimal edit (common prefix and suffix
+  kept), the model edits of a parse are not recorded by `FlexoUndoManager`, and Edit ▸ Undo follows the focused text area.
+
+**Acceptance criteria.**
+- A right-click on a concept name shows the actions of that concept, submenus for the enclosing objects, and the text and source
+  commands; the same in a behaviour body gives the behaviour.
+- The inspector follows the caret.
+- Undo after an FML action run from the text menu restores the text and the model in one step, and Edit ▸ Undo does the same as Cmd+Z.
+- Tests on the context resolution and on the minimal edit; new texts localized in English, French and Dutch.
+
+**Progress (2026-12-14).** Implemented, to be checked in the application.
+- Context: `FMLObjectNode.getFMLObjectsAtLocation` (fml-parser) gives the objects holding a position; `FMLEditor.getContextAt` builds an
+  `FMLTextContext` from it. The locations are those of the text last parsed (`locatedText`), which is not always the text in sync with
+  the model: a text printed from the model is only located once parsed again (UI-D-9). The designated object is the innermost one that
+  is not a statement (in a behaviour body, the behaviour); an annotation designates the object it annotates.
+- Menu: `FMLRSyntaxTextArea.configurePopupMenu` puts in front of the text menu the FML part built by `FMLEditor.makeFMLMenu`, through
+  `ContextualMenuManager.addActionsTo` and `makeSubMenu`. The global selection of a submenu is its own object, so that an action of the
+  container (Delete) does not act on the object under the caret.
+  The FML Copy, Cut, Paste and Select all are not offered in the menu of the text (found by the user in the application, 2026-12-14:
+  the menu showed them twice): in the text these commands are those of the text, the FML ones stay in the browsers.
+  An FML deletion in the menu of the text names its object ("Delete Concept Book") and does not show the Delete key: in the text that
+  key deletes the next character.
+  The text commands of the menu (undo, redo, cut, copy, paste, delete, select all) have the labels (platform dictionary), icons and shown
+  shortcuts of the FML ones; RSyntaxTextArea showed no icon and no shortcut.
+- The caret drives the selection (after 300 ms, only when the text has the focus and its objects are located), without scrolling the text.
+  The editor removes only its own highlights (it removed those of the text area too: the selection, the marked occurrences).
+- Undo: the model is printed into the text as a minimal edit (`replaceTextNoParsingAnalysis`). A parsing of an edited text is one step of
+  the undo history of the application, named "FML text edit"; a parsing of the same text records nothing. An unidentified recording
+  open before (edits outside any action) is closed first and stays a step of its own: renaming it would add it twice to the history,
+  which then stops at it once undone.
+- Edit menu: `FocusedEditCommands` (flexo-ui) lets a component holding the focus run the commands of the Edit menu; the FML text area
+  gives its own (undo, redo, clipboard, select all). Undo and redo read the history of that text area, not the actions shared by every
+  RSyntaxTextArea.
+- Clipboard: Copy and Cut of FML objects also put their FML text on the system clipboard (`FMLTextTransfer`).
+- Tests: `TestFMLTextContext`, `TestFMLEditorUndo` (fml-technologyadapter-ui).
+
+**Decided during the implementation, confirmed by the user (2026-12-14).** The edits of a text parsing are not left out of the undo history of the application, as
+first planned, but recorded as one named step: both histories then hold every change, in order, and the focus picks the one used. Left
+out, an undo of an earlier action from a browser would run on a model changed by the text since.
+
+**To check in the application.** With the macOS screen menu bar, that Cmd+Z, C, X, V in the text run once, not also through the menu.
+A right-click on an edited text parses it (one undo step) and selects the designated object.
+
+**Known limits.** An undo from one history is recorded as a new step in the other one (the two histories are logs, not one shared
+history). The FML part of the menu needs the application (no menu for an editor used alone).

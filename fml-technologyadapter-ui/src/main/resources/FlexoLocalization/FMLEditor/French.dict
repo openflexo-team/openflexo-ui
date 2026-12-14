@@ -1,4 +1,12 @@
+behaviour_($0)=Comportement ($0)
+compilation_unit=Unit\u00e9 de compilation
+concept_($0)=Concept ($0)
+delete_($0)=Supprimer ($0)
+fml_does_not_parse=Aucune action FML : le texte ne se parse pas
+fml_text_edition=Modification du texte FML
 match_case=Respecter la casse
+property_($0)=Propri\u00e9t\u00e9 ($0)
 regex=Regex
 reindent=R\u00e9-indenter
 text_not_found=Texte introuvable
+virtual_model_($0)=VirtualModel ($0)
