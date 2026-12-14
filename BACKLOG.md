@@ -197,6 +197,8 @@ Entries `CORE-F-20` and `CORE-F-21` of `openflexo-core` already list completion 
 
 ### UI-F-6 — One contextual menu in the FML editor, for the text and for the FML objects  ·  `IN PROGRESS`
 
+**GitHub:** [openflexo-team/openflexo-ui#15](https://github.com/openflexo-team/openflexo-ui/issues/15)
+
 **Problem.** The FML editor shows two unrelated right-click menus. In the text (`FMLRSyntaxTextArea`), the menu of RSyntaxTextArea:
 undo/redo, cut/copy/paste, select all, folding, re-indent. On an object of a browser, the menu of `ContextualMenuManager`: the
 `FlexoAction`s of that object. No FML action can be reached from the text, and the two menus mean different things for the same
