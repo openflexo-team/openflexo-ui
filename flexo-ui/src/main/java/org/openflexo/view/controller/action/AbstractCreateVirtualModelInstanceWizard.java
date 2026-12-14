@@ -50,13 +50,15 @@ import org.openflexo.foundation.fml.CreationScheme;
 import org.openflexo.foundation.fml.FlexoBehaviourArgument;
 import org.openflexo.foundation.fml.VirtualModel;
 import org.openflexo.foundation.fml.rm.CompilationUnitResource;
+import org.openflexo.foundation.fml.rt.FMLRTTechnologyAdapter;
 import org.openflexo.foundation.fml.rt.FMLRTVirtualModelInstance;
 import org.openflexo.foundation.fml.rt.action.CreateFMLRTVirtualModelInstance;
 import org.openflexo.foundation.fml.rt.action.CreationSchemeAction;
 import org.openflexo.foundation.fml.rt.action.FlexoBehaviourAction;
+import org.openflexo.foundation.fml.rt.rm.FMLRTVirtualModelInstanceResource;
+import org.openflexo.foundation.resource.RepositoryFolder;
 import org.openflexo.gina.annotation.FIBPanel;
 import org.openflexo.toolbox.JavaUtils;
-import org.openflexo.toolbox.StringUtils;
 import org.openflexo.view.controller.FlexoController;
 
 public abstract class AbstractCreateVirtualModelInstanceWizard<A extends CreateFMLRTVirtualModelInstance<?>> extends FlexoActionWizard<A> {
@@ -77,7 +79,8 @@ public abstract class AbstractCreateVirtualModelInstanceWizard<A extends CreateF
 	protected abstract AbstractChooseAndConfigureCreationScheme makeChooseAndConfigureCreationScheme();
 
 	/**
-	 * This step is used to set {@link VirtualModel} to be used, as well as name and title of the {@link FMLRTVirtualModelInstance}
+	 * This step is used to set {@link VirtualModel} to be used, as well as the name of the {@link FMLRTVirtualModelInstance} (the name of its
+	 * resource) and, when the action was called on the {@link VirtualModel} itself, its folder
 	 * 
 	 * @author sylvain
 	 * 
@@ -99,23 +102,9 @@ public abstract class AbstractCreateVirtualModelInstanceWizard<A extends CreateF
 
 		@Override
 		public boolean isValid() {
-			if (getVirtualModel() == null) {
-				setIssueMessage(getAction().getLocales().localizedForKey("no_virtual_model_type_selected"), IssueMessageType.ERROR);
-				return false;
-			}
-			if (StringUtils.isEmpty(getNewVirtualModelInstanceName())) {
-				setIssueMessage(getAction().getLocales().localizedForKey("no_virtual_model_instance_name_defined"), IssueMessageType.ERROR);
-				return false;
-			}
-
-			if (StringUtils.isEmpty(getNewVirtualModelInstanceTitle())) {
-				setIssueMessage(getAction().getLocales().localizedForKey("no_virtual_model_instance_title_defined"),
-						IssueMessageType.ERROR);
-				return false;
-			}
-			if (!getAction().isValidVirtualModelInstanceName(getNewVirtualModelInstanceName())) {
-				setIssueMessage(getAction().getLocales().localizedForKey("a_virtual_model_instance_with_that_name_already_exists"),
-						IssueMessageType.ERROR);
+			String invalidityReason = getAction().getInvalidityReason();
+			if (invalidityReason != null) {
+				setIssueMessage(getAction().getLocales().localizedForKey(invalidityReason), IssueMessageType.ERROR);
 				return false;
 			}
 
@@ -140,29 +129,36 @@ public abstract class AbstractCreateVirtualModelInstanceWizard<A extends CreateF
 		public void setNewVirtualModelInstanceName(String newVirtualModelInstanceName) {
 			if (!newVirtualModelInstanceName.equals(getNewVirtualModelInstanceName())) {
 				String oldValue = getNewVirtualModelInstanceName();
-				String oldTitleValue = getNewVirtualModelInstanceTitle();
 				getAction().setNewVirtualModelInstanceName(newVirtualModelInstanceName);
 				getPropertyChangeSupport().firePropertyChange("newVirtualModelInstanceName", oldValue, newVirtualModelInstanceName);
-				getPropertyChangeSupport().firePropertyChange("newVirtualModelInstanceTitle", oldTitleValue,
-						getNewVirtualModelInstanceTitle());
 				checkValidity();
 			}
 		}
 
-		public String getNewVirtualModelInstanceTitle() {
-			return getAction().getNewVirtualModelInstanceTitle();
+		/**
+		 * Tell if the folder of the new instance is to be chosen in this step (the action was called on the {@link VirtualModel})
+		 * 
+		 * @return
+		 */
+		public boolean isFolderToBeChosen() {
+			return getAction().isFolderToBeChosen();
 		}
 
-		public void setNewVirtualModelInstanceTitle(String newVirtualModelInstanceTitle) {
-			if (!newVirtualModelInstanceTitle.equals(getNewVirtualModelInstanceTitle())) {
-				String oldValue = getNewVirtualModelInstanceTitle();
-				String oldNameValue = getNewVirtualModelInstanceName();
-				getAction().setNewVirtualModelInstanceTitle(newVirtualModelInstanceTitle);
-				getPropertyChangeSupport().firePropertyChange("newVirtualModelInstanceTitle", oldValue, newVirtualModelInstanceTitle);
-				getPropertyChangeSupport().firePropertyChange("newVirtualModelInstanceName", oldNameValue,
-						getNewVirtualModelInstanceName());
+		public RepositoryFolder<FMLRTVirtualModelInstanceResource, ?> getFolder() {
+			return getAction().getFolder();
+		}
+
+		public void setFolder(RepositoryFolder<FMLRTVirtualModelInstanceResource, ?> folder) {
+			if (folder != getFolder()) {
+				RepositoryFolder<FMLRTVirtualModelInstanceResource, ?> oldValue = getFolder();
+				getAction().setFolder(folder);
+				getPropertyChangeSupport().firePropertyChange("folder", oldValue, folder);
 				checkValidity();
 			}
+		}
+
+		public FMLRTTechnologyAdapter getFmlRTTechnologyAdapter() {
+			return getServiceManager().getTechnologyAdapterService().getTechnologyAdapter(FMLRTTechnologyAdapter.class);
 		}
 
 		public VirtualModel getVirtualModel() {

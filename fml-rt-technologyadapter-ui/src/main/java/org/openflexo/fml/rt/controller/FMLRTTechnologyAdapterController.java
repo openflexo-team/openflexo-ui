@@ -77,6 +77,7 @@ import org.openflexo.foundation.fml.rt.FMLRTVirtualModelInstance;
 import org.openflexo.foundation.fml.rt.FMLRTVirtualModelInstanceRepository;
 import org.openflexo.foundation.fml.rt.FlexoConceptInstance;
 import org.openflexo.foundation.fml.rt.VirtualModelInstance;
+import org.openflexo.foundation.fml.rt.action.CreateBasicVirtualModelInstance;
 import org.openflexo.foundation.fml.rt.editionaction.ExecuteFlexoBehaviour;
 import org.openflexo.foundation.fml.rt.editionaction.SelectFlexoConceptInstance;
 import org.openflexo.foundation.fml.rt.editionaction.SelectVirtualModelInstance;
@@ -156,6 +157,7 @@ public class FMLRTTechnologyAdapterController extends TechnologyAdapterControlle
 		new FMLRTValidateActionizer(this, actionInitializer);
 
 		new CreateBasicVirtualModelInstanceInitializer(actionInitializer);
+		new CreateBasicVirtualModelInstanceInitializer(CreateBasicVirtualModelInstance.instantiateActionType, actionInitializer);
 		new DeleteVirtualModelInstanceInitializer(actionInitializer);
 		new MoveVirtualModelInstanceInitializer(actionInitializer);
 
@@ -334,7 +336,7 @@ public class FMLRTTechnologyAdapterController extends TechnologyAdapterControlle
 			return getLocales().localizedForKey("virtual_model_instance_repository");
 		}
 		if (object instanceof FMLRTVirtualModelInstance) {
-			return ((FMLRTVirtualModelInstance) object).getTitle();
+			return ((FMLRTVirtualModelInstance) object).getName();
 		}
 		return object.toString();
 	}

@@ -62,7 +62,7 @@ public class CreateBasicVirtualModelInstanceWizard extends AbstractCreateVirtual
 
 	@Override
 	public String getWizardTitle() {
-		return getAction().getLocales().localizedForKey("create_virtual_model_instance");
+		return getAction().getLocales().localizedForKey("instantiate_virtual_model");
 	}
 
 	@Override

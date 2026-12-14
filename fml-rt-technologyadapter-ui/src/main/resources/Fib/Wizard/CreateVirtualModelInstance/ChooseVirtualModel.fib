@@ -8,10 +8,17 @@
     <Assignment id="6" variable="component.virtualModelLibrary" value="data.serviceManager.virtualModelLibrary" mandatory="true" />
     <Assignment id="7" variable="component.containerVirtualModel" value="data.action.containerVirtualModelResource" mandatory="true" />
   </Custom>
-  <Label id="8" label="virtual_model_instance_name" align="left" localize="true" index="3" constraints="twocols(anchor=east;expandHorizontally=false;expandVertically=false;fill=none;gridHeight=1;gridWidth=1;gridX=-1;gridY=-1;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=0;location=left;padX=0;padY=0;weightX=0.0;weightY=0.0)" name="VirtualModelInstanceTitleLabel" />
-  <TextField id="9" columns="7" text="TextField" localize="true" data="data.newVirtualModelInstanceName" index="4" constraints="twocols(anchor=center;expandHorizontally=true;expandVertically=false;fill=horizontal;gridHeight=1;gridWidth=0;gridX=-1;gridY=-1;insetsBottom=5;insetsLeft=0;insetsRight=20;insetsTop=0;location=right;padX=0;padY=0;weightX=1.0;weightY=0.0)" name="VirtualModelTitleTextField" />
-  <Label id="10" label="virtual_model_instance_title" align="left" localize="true" index="5" constraints="twocols(anchor=east;expandHorizontally=false;expandVertically=false;fill=none;gridHeight=1;gridWidth=1;gridX=-1;gridY=-1;index=3;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=0;location=left;padX=0;padY=0;weightX=0.0;weightY=0.0)" name="VirtualModelInstanceNameLabel" />
-  <TextField id="11" columns="6" text="TextField" localize="true" data="data.newVirtualModelInstanceTitle" index="6" constraints="twocols(anchor=center;expandHorizontally=true;expandVertically=false;fill=horizontal;gridHeight=1;gridWidth=0;gridX=-1;gridY=-1;index=4;insetsBottom=5;insetsLeft=0;insetsRight=20;insetsTop=0;location=right;padX=0;padY=0;weightX=1.0;weightY=0.0)" name="VirtualModelNameTextField" />
+  <Label id="8" label="resource_name" align="left" localize="true" index="3" constraints="twocols(anchor=east;expandHorizontally=false;expandVertically=false;fill=none;gridHeight=1;gridWidth=1;gridX=-1;gridY=-1;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=0;location=left;padX=0;padY=0;weightX=0.0;weightY=0.0)" name="VirtualModelInstanceNameLabel" />
+  <TextField id="9" columns="7" text="TextField" localize="true" data="data.newVirtualModelInstanceName" index="4" constraints="twocols(anchor=center;expandHorizontally=true;expandVertically=false;fill=horizontal;gridHeight=1;gridWidth=0;gridX=-1;gridY=-1;insetsBottom=5;insetsLeft=0;insetsRight=20;insetsTop=0;location=right;padX=0;padY=0;weightX=1.0;weightY=0.0)" name="VirtualModelInstanceNameTextField" />
+  <Label id="82" label="folder" align="left" localize="true" index="5" visible="data.folderToBeChosen" constraints="twocols(anchor=east;expandHorizontally=false;expandVertically=false;fill=none;gridHeight=1;gridWidth=1;gridX=-1;gridY=-1;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=0;location=left;padX=0;padY=0;weightX=0.0;weightY=0.0)" name="FolderLabel" />
+  <Custom id="83" componentClassName="org.openflexo.components.widget.FIBRepositoryFolderSelector" dataClassForComponent="org.openflexo.foundation.resource.RepositoryFolder" manageDynamicModel="true" data="data.folder" index="6" visible="data.folderToBeChosen" constraints="twocols(anchor=center;expandHorizontally=true;expandVertically=false;fill=horizontal;gridHeight=1;gridWidth=0;gridX=-1;gridY=-1;insetsBottom=5;insetsLeft=0;insetsRight=20;insetsTop=0;location=right;padX=0;padY=0;weightX=1.0;weightY=0.0)" name="FolderSelector">
+    <Assignment id="84" variable="component.resourceDataClass" mandatory="true" />
+    <Assignment id="85" variable="component.serviceManager" mandatory="true" />
+    <Assignment id="86" variable="component.flexoController" mandatory="true" />
+    <Assignment id="87" variable="component.selectableCondition" mandatory="true" />
+    <Assignment id="88" variable="component.resourceManager" value="data.serviceManager.resourceManager" mandatory="true" />
+    <Assignment id="89" variable="component.technologyAdapter" value="data.fmlRTTechnologyAdapter" mandatory="true" />
+  </Custom>
   <Label id="12" label="creation_scheme" align="left" localize="true" visible="((virtualModelSelector.value.compilationUnit != null) &amp;&amp;(virtualModelSelector.value.compilationUnit.virtualModel.creationSchemes.size &gt; 0))" index="7" constraints="twocols(anchor=north_east;expandHorizontally=false;expandVertically=false;fill=none;gridHeight=1;gridWidth=1;gridX=-1;gridY=-1;index=1;insetsBottom=0;insetsLeft=20;insetsRight=0;insetsTop=0;location=left;padX=0;padY=0;weightX=0.0;weightY=0.0)" name="CreationSchemeLabel" />
   <RadioButtonList id="13" autoSelectFirstRow="true" staticList="" showText="true" iteratorClassName="org.openflexo.foundation.fml.CreationScheme" list="virtualModelSelector.value.compilationUnit.virtualModel.creationSchemes" showIcon="true" icon="controller.flexoController.iconForObject(object)" format="object.signature" data="data.creationScheme" visible="((virtualModelSelector.value.compilationUnit != null) &amp;&amp;(virtualModelSelector.value.compilationUnit.virtualModel.creationSchemes.size &gt; 0))" constraints="twocols(anchor=center;expandHorizontally=true;expandVertically=false;fill=none;gridHeight=1;gridWidth=1;gridX=-1;gridY=-1;insetsBottom=0;insetsLeft=0;insetsRight=20;insetsTop=0;location=right;padX=0;padY=0;weightX=0.0;weightY=0.0)" name="CreationSchemeSelector" />
   <Label id="14" label="" align="left" visible="((virtualModelSelector.value.compilationUnit != null) &amp;&amp;(virtualModelSelector.value.compilationUnit.virtualModel.creationSchemes.size &gt; 0))" constraints="twocols(anchor=center;expandHorizontally=true;expandVertically=false;fill=none;gridHeight=1;gridWidth=1;gridX=-1;gridY=-1;insetsBottom=0;insetsLeft=0;insetsRight=0;insetsTop=0;location=left;padX=0;padY=0;weightX=0.0;weightY=0.0)" name="Label2" />
@@ -27,7 +34,6 @@
     <Localized id="30" lang="French" value="Annuler" key="Cancel" />
     <Localized id="31" lang="Dutch" value="Valideren" key="validate" />
     <Localized id="32" lang="Dutch" value="Label" key="label" />
-    <Localized id="33" lang="English" value="Please enter title for newly created view" key="no_view_title_defined" />
     <Localized id="34" lang="English" value="No folder defined" key="no_folder_defined" />
     <Localized id="35" lang="English" value="A view with that name already exist. Please choose another name" key="a_view_with_that_name_already_exists" />
     <Localized id="36" lang="French" value="Aucun nom défini pour cette nouvelle vue" key="no_view_name_defined" />
@@ -38,7 +44,6 @@
     <Localized id="41" lang="Dutch" value="Voorbeelddiagram" key="example_diagram" />
     <Localized id="42" lang="English" value="Cancel" key="Cancel" />
     <Localized id="43" lang="Dutch" value="Cancel" key="Cancel" />
-    <Localized id="44" lang="French" value="Veuillez entrer un titre" key="no_view_title_defined" />
     <Localized id="45" lang="English" value="No name defined for this view" key="no_view_name_defined" />
     <Localized id="46" lang="English" value="Virtual model" key="virtual_model" />
     <Localized id="47" lang="French" value="Modèle virtual" key="virtual_model" />
@@ -49,9 +54,6 @@
     <Localized id="52" lang="English" value="Virtual model name" key="virtual_model_name" />
     <Localized id="53" lang="French" value="Nom du modèle virtuel" key="virtual_model_name" />
     <Localized id="54" lang="Dutch" value="Naam van het VirtualModel" key="virtual_model_name" />
-    <Localized id="55" lang="English" value="Virtual model title" key="virtual_model_title" />
-    <Localized id="56" lang="French" value="Titre du modèle virtuel" key="virtual_model_title" />
-    <Localized id="57" lang="Dutch" value="Titel van het VirtualModel" key="virtual_model_title" />
     <Localized id="58" lang="English" value="Finish" key="finish" />
     <Localized id="59" lang="French" value="Terminer" key="finish" />
     <Localized id="60" lang="Dutch" value="Voltooien" key="finish" />
@@ -64,9 +66,6 @@
     <Localized id="67" lang="English" value="No name defined for this virtual model" key="no_virtual_model_name_defined" />
     <Localized id="68" lang="French" value="Aucun nom défini pour ce nouveau modèle virtuel" key="no_virtual_model_name_defined" />
     <Localized id="69" lang="Dutch" value="Geen naam gedefinieerd voor dit VirtualModel" key="no_virtual_model_name_defined" />
-    <Localized id="70" lang="English" value="Please enter title for newly created virtual_model" key="no_virtual_model_title_defined" />
-    <Localized id="71" lang="French" value="Veuillez entrer un titre pour le nouveau modèle virtuel" key="no_virtual_model_title_defined" />
-    <Localized id="72" lang="Dutch" value="Geef een titel op voor het nieuw gemaakte VirtualModel" key="no_virtual_model_title_defined" />
     <Localized id="73" lang="English" value="Invalid name for this virtual model" key="invalid_name_for_new_virtual_model" />
     <Localized id="74" lang="French" value="Ce nom n'est pas valide pour ce nouveau modèle virtuel" key="invalid_name_for_new_virtual_model" />
     <Localized id="75" lang="Dutch" value="Ongeldige naam voor dit VirtualModel" key="invalid_name_for_new_virtual_model" />

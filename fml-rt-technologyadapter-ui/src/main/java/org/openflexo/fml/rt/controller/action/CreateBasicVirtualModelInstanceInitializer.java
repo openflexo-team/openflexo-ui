@@ -66,7 +66,20 @@ public class CreateBasicVirtualModelInstanceInitializer
 	private static final Logger logger = Logger.getLogger(ControllerActionInitializer.class.getPackage().getName());
 
 	public CreateBasicVirtualModelInstanceInitializer(ControllerActionInitializer actionInitializer) {
-		super(CreateBasicVirtualModelInstance.actionType, actionInitializer);
+		this(CreateBasicVirtualModelInstance.actionType, actionInitializer);
+	}
+
+	/**
+	 * Build the initializer of one of the factories of {@link CreateBasicVirtualModelInstance}: {@link CreateBasicVirtualModelInstance#actionType}
+	 * or {@link CreateBasicVirtualModelInstance#instantiateActionType}, which share the same wizard
+	 * 
+	 * @param actionType
+	 * @param actionInitializer
+	 */
+	public CreateBasicVirtualModelInstanceInitializer(
+			FlexoActionFactory<CreateBasicVirtualModelInstance, FlexoObject, FlexoObject> actionType,
+			ControllerActionInitializer actionInitializer) {
+		super(actionType, actionInitializer);
 	}
 
 	@Override

@@ -100,7 +100,6 @@ public class TestVirtualModelInstanceResourceSelector extends OpenflexoProjectAt
 		RepositoryFolder<?, ?> folder = project.getVirtualModelInstanceRepository().getRootFolder();
 		CreateBasicVirtualModelInstance action = CreateBasicVirtualModelInstance.actionType.makeNewAction(folder, null, editor);
 		action.setNewVirtualModelInstanceName("MyInstance");
-		action.setNewVirtualModelInstanceTitle("MyInstance");
 		action.setVirtualModel(virtualModelB);
 		action.doAction();
 		assertTrue(action.hasActionExecutionSucceeded());

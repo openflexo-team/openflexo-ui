@@ -12,12 +12,6 @@
 			horizontalScrollbarPolicy="HORIZONTAL_SCROLLBAR_AS_NEEDED"
 			verticalScrollbarPolicy="VERTICAL_SCROLLBAR_AS_NEEDED" name="BasicTab">
 
-			<Label label="title" index="2"
-				constraints="twocols(expandHorizontally=false;expandVertically=false;index=0;location=left)"
-				name="TitleLabel" localize="true" />
-			<TextField index="3" data="data.title"
-				constraints="twocols(expandHorizontally=true;expandVertically=false;index=1;location=right)"
-				name="Title" localize="true" validateOnReturn="true" columns="10" />
 			<Label label="uri" index="4"
 				constraints="twocols(expandHorizontally=false;expandVertically=false;index=4;location=left)"
 				name="URILabel" localize="true" />
