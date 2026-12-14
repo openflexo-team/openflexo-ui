@@ -9,4 +9,5 @@ property_($0)=Eigenschap ($0)
 regex=Regex
 reindent=Opnieuw inspringen
 text_not_found=Tekst niet gevonden
+toggle_comment=Commentaar aan / uit
 virtual_model_($0)=VirtualModel ($0)

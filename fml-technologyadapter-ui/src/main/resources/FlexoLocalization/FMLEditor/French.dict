@@ -9,4 +9,5 @@ property_($0)=Propri\u00e9t\u00e9 ($0)
 regex=Regex
 reindent=R\u00e9-indenter
 text_not_found=Texte introuvable
+toggle_comment=Commenter / d\u00e9commenter
 virtual_model_($0)=VirtualModel ($0)

@@ -28,6 +28,7 @@ import org.openflexo.view.menu.FocusedEditCommands;
 
 import org.fife.rsta.ac.LanguageSupport;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
+import org.fife.ui.rsyntaxtextarea.RSyntaxTextAreaEditorKit;
 import org.fife.ui.rsyntaxtextarea.parser.ParserNotice;
 import org.fife.ui.rtextarea.RTextArea;
 import org.fife.ui.rtextarea.RTextAreaUI;
@@ -49,6 +50,9 @@ public class FMLRSyntaxTextArea extends RSyntaxTextArea implements DocumentListe
 		getDocument().addDocumentListener(this);
 		getInputMap().put(REINDENT_KEY_STROKE, REINDENT);
 		getActionMap().put(REINDENT, getReindentAction());
+		getInputMap().put(TOGGLE_COMMENT_KEY_STROKE, TOGGLE_COMMENT);
+		getInputMap().put(TOGGLE_COMMENT_SLASH_KEY_STROKE, TOGGLE_COMMENT);
+		getActionMap().put(TOGGLE_COMMENT, getToggleCommentAction());
 		addFocusListener(new FocusListener() {
 			@Override
 			public void focusGained(FocusEvent e) {
@@ -87,6 +91,42 @@ public class FMLRSyntaxTextArea extends RSyntaxTextArea implements DocumentListe
 		return reindentAction;
 	}
 
+	private static final String TOGGLE_COMMENT = "toggle_comment";
+
+	/**
+	 * Cmd+7 on macOS, Ctrl+7 elsewhere (UI-F-3): the key of Eclipse for keyboards where '/' needs Shift (AZERTY, QWERTZ), where the
+	 * Cmd+/ of RSyntaxTextArea never fires because Java does not see a '/' key. Shown in the menu.
+	 */
+	static final KeyStroke TOGGLE_COMMENT_KEY_STROKE = KeyStroke.getKeyStroke(KeyEvent.VK_7,
+			Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx());
+
+	/**
+	 * Cmd+/ on macOS, Ctrl+/ elsewhere, for the keyboards that have a '/' key (QWERTY). RSyntaxTextArea binds it on macOS and Windows
+	 * only: it is bound here on every system
+	 */
+	static final KeyStroke TOGGLE_COMMENT_SLASH_KEY_STROKE = KeyStroke.getKeyStroke(KeyEvent.VK_SLASH,
+			Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx());
+
+	private Action toggleCommentAction;
+
+	/**
+	 * Comment the selected lines (or the line of the caret) with the line comment of the FML, or uncomment them when they all are
+	 * commented: the action of RSyntaxTextArea, run on this text area whatever the source of the event (a menu item)
+	 */
+	Action getToggleCommentAction() {
+		if (toggleCommentAction == null) {
+			Action toggle = new RSyntaxTextAreaEditorKit.ToggleCommentAction();
+			toggleCommentAction = new AbstractAction(FMLEditorLocalization.locales().localizedForKey(TOGGLE_COMMENT)) {
+				@Override
+				public void actionPerformed(ActionEvent e) {
+					toggle.actionPerformed(new ActionEvent(FMLRSyntaxTextArea.this, ActionEvent.ACTION_PERFORMED, TOGGLE_COMMENT));
+				}
+			};
+			toggleCommentAction.putValue(Action.ACCELERATOR_KEY, TOGGLE_COMMENT_KEY_STROKE);
+		}
+		return toggleCommentAction;
+	}
+
 	/**
 	 * The menu of the text area: its text commands (undo, clipboard, select all), folding and re-indent. It is built once; the FML part,
 	 * which depends on the place clicked, is put in front of it each time it is shown (see {@link #configurePopupMenu(JPopupMenu)})
@@ -96,6 +136,7 @@ public class FMLRSyntaxTextArea extends RSyntaxTextArea implements DocumentListe
 		JPopupMenu popup = super.createPopupMenu();
 		popup.addSeparator();
 		popup.add(LocalizedSwing.bind(new JMenuItem(getReindentAction()), FMLEditorLocalization.locales(), REINDENT));
+		popup.add(LocalizedSwing.bind(new JMenuItem(getToggleCommentAction()), FMLEditorLocalization.locales(), TOGGLE_COMMENT));
 		return popup;
 	}
 

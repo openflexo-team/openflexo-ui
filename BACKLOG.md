@@ -105,7 +105,7 @@ Status legend: `TODO` · `IN PROGRESS` · `BLOCKED` · `DONE` · `DEFERRED`.
 
 **Acceptance.** Between the Welcome and the opened module, and while a project loads, the bar moves forward without going back, and in near-linear time from the second execution on.
 
-### UI-F-3 — A keyboard shortcut to comment and uncomment the selected lines of the FML editor  ·  `TODO`
+### UI-F-3 — A keyboard shortcut to comment and uncomment the selected lines of the FML editor  ·  `DONE`
 
 **GitHub:** [openflexo-team/openflexo-ui#2](https://github.com/openflexo-team/openflexo-ui/issues/2)
 
@@ -114,6 +114,16 @@ Status legend: `TODO` · `IN PROGRESS` · `BLOCKED` · `DONE` · `DEFERRED`.
 **Verified (2026-11-17, reading the code).** No toggle-comment action exists in the FML editor (`FMLEditor`).
 
 **Acceptance.** A shortcut that comments or uncomments the selected lines (or the current one), listed in the localized key bindings, with a test.
+
+**Done (2026-12-14).**
+- Cmd+/ was already bound by RSyntaxTextArea, but on macOS and Windows only, and it never fires on a keyboard where `/` needs Shift
+  (AZERTY, QWERTZ): Java does not see a `/` key there (checked on an AZERTY Mac: nothing happens).
+- `FMLRSyntaxTextArea` binds the RSyntaxTextArea toggle-comment action (`//`, given by `FMLTokenMaker`) to Cmd+7 (Ctrl+7 elsewhere,
+  the key of Eclipse for such keyboards) and to Cmd+/ (Ctrl+/), on every system.
+- The contextual menu of the editor has "Comment / uncomment", next to "Re-indent", with Cmd+7 shown (key `toggle_comment` of the
+  `FMLEditor` dictionary, English, French, Dutch).
+- Test `TestToggleComment` (a UI test: the text area cannot be loaded headless): both shortcuts reach the action; the line of the
+  caret and the selected lines are commented then uncommented; lines not all commented are commented.
 
 **Where to start.** `FMLEditor` (`openflexo-ui/fml-technologyadapter-ui`, package `org.openflexo.fml.controller.widget.fmleditor`) is built on
 RSyntaxTextArea 3.6.3, which already provides `RSyntaxTextAreaEditorKit.rstaToggleCommentAction` (`"RSTA.ToggleCommentAction"`): bind it to a key in the
