@@ -277,3 +277,38 @@ menu in the text, labels, icons and shortcuts aligned, the Edit menu and the key
 browser pasted as FML in the text. Decided with the user: a parsing that changes the model is one undo step named "FML text edit".
 Accepted: the two undo histories (the text, the application) are logs of every change, the focus picks the one used; a right-click
 on edited text parses it.
+
+### UI-F-7 — The folder selector hides the directories of resources  ·  `IN PROGRESS`
+
+**GitHub:** [openflexo-team/openflexo-ui#16](https://github.com/openflexo-team/openflexo-ui/issues/16)
+
+**Problem.** The folder selector (`FIBRepositoryFolderSelector`), used to choose where to create or move something (the folder of a
+new VirtualModel instance with `Instantiate`, CORE-F-33), lists folders that are the directory of a resource: `Foo.fml/`,
+`Foo.fml.rt/`, their sub-directories (`Localized/`), the directory of a project. A technology adapter creates a repository folder for
+every directory it explores and does not ignore those of the resources of the other technologies. They are not places to put
+something.
+
+**Decision (2026-12-14).** An option of the selector, not a change of the repositories: `hideResourceDirectories`, true by default for
+every use of the selector. A folder is hidden when its directory, or the directory of one of its parent folders, is the directory of a
+resource of its resource center (an IO delegate based on a directory, in a file system or in a jar). A directory named like a resource
+but holding none stays shown.
+A project (user's decision, 2026-12-14): its directory `Foo.prj/` is hidden in the resource center that holds it (choosing it wrote
+into the project behind its back), but when the project is open the selector shows, in its place, the root folder of the project (the
+same root as at the top level of the tree, labelled with the name of the project); choosing it chooses the project. A closed project
+is not shown: choosing a folder never opens a project.
+
+**Done.**
+- `FIBRepositoryFolderSelector`: parameter `hideResourceDirectories`, `isShownFolder(folder)` used by the `visible` binding of the
+  folder element of `RepositoryFolderSelector.fib` and by the text search; the directories are computed once per resource center and
+  selector (`collectResourceDirectories`, `isInResourceDirectory`).
+- `showResources` (user's decision, 2026-12-14): the resources a folder holds are listed under it, greyed out, to tell what is
+  already there (unchanged default); false shows folders only. The `Instantiate` wizard sets it to false.
+- Open projects: `getOpenProjectRootFolders(folder)`, a second `Children` of the folder element; a project is open when its resource is
+  loaded and it is still registered as a resource center (the resource stays loaded after `close()`).
+- Tests: `TestRepositoryFolderSelectorResourceDirectories` (flexo-ui-test: every folder of the FML and FML-RT repositories of the test
+  resource centers, jars included, against an expectation computed otherwise; fails when the filter is disabled);
+  `TestRepositoryFolderSelectorOpenProjects` (a project created in a resource center is offered by its root while open, not once
+  closed; fails without the registration check; the root of a project opened on its own stays shown).
+- The root folder of a resource center is never hidden. Seen in the running application (2026-12-14, a probe attached to it): a
+  project opened on its own, outside any resource center, lists its own project resource, whose directory is the project root, so
+  the first version of the filter hid the project entirely.

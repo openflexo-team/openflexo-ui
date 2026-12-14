@@ -45,9 +45,11 @@
 		</BrowserElement>
 		<BrowserElement dataClassName="org.openflexo.foundation.resource.RepositoryFolder"
 			label="folder.displayableName" icon="controller.iconForObject(folder)"
+			visible="data.isShownFolder(folder)"
 			isEditable="false" filtered="false" defaultVisible="true" name="folder">
 			<Children data="folder.children" name="subFolders" />
-			<Children data="folder.resources" name="resource" />
+			<Children data="data.getOpenProjectRootFolders(folder)" name="openProjects" />
+			<Children data="folder.resources" visible="data.showResources" name="resource" />
 			<BrowserAddAction
 					method="controller.createNewFolder(selected)"
 					name="create_new_folder" />
