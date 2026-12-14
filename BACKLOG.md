@@ -195,7 +195,7 @@ Entries `CORE-F-20` and `CORE-F-21` of `openflexo-core` already list completion 
 - A test covers each case (see the `TestFMLEditor*` tests), and the response time on a representative model is measured.
 - The new texts are localized in English, French and Dutch.
 
-### UI-F-6 — One contextual menu in the FML editor, for the text and for the FML objects  ·  `IN PROGRESS`
+### UI-F-6 — One contextual menu in the FML editor, for the text and for the FML objects  ·  `DONE`
 
 **GitHub:** [openflexo-team/openflexo-ui#15](https://github.com/openflexo-team/openflexo-ui/issues/15)
 
@@ -236,7 +236,7 @@ command (copy, undo).
 - Undo after an FML action run from the text menu restores the text and the model in one step, and Edit ▸ Undo does the same as Cmd+Z.
 - Tests on the context resolution and on the minimal edit; new texts localized in English, French and Dutch.
 
-**Progress (2026-12-14).** Implemented, to be checked in the application.
+**Progress (2026-12-14).** Implemented.
 - Context: `FMLObjectNode.getFMLObjectsAtLocation` (fml-parser) gives the objects holding a position; `FMLEditor.getContextAt` builds an
   `FMLTextContext` from it. The locations are those of the text last parsed (`locatedText`), which is not always the text in sync with
   the model: a text printed from the model is only located once parsed again (UI-D-9). The designated object is the innermost one that
@@ -271,3 +271,9 @@ A right-click on an edited text parses it (one undo step) and selects the design
 
 **Known limits.** An undo from one history is recorded as a new step in the other one (the two histories are logs, not one shared
 history). The FML part of the menu needs the application (no menu for an editor used alone).
+
+**Resolution (2026-12-14).** Done as described above (core `e0ef66dc4`, ui `6ebb611`), checked by the user in the application: one
+menu in the text, labels, icons and shortcuts aligned, the Edit menu and the keys acting once on the text, copy of an object in a
+browser pasted as FML in the text. Decided with the user: a parsing that changes the model is one undo step named "FML text edit".
+Accepted: the two undo histories (the text, the application) are logs of every change, the focus picks the one used; a right-click
+on edited text parses it.
