@@ -298,30 +298,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 	}
 
 	/**
-	 * Adds simple shorthand completions relevant to DECLARATION context
-	 *
-	 * @param set
-	 *            The set to add to.
-	 */
-	private void addFMLDeclarationsShorthandCompletions(Set<Completion> set) {
-		if (declShorthandCache != null) {
-			set.addAll(declShorthandCache.getShorthandCompletions());
-		}
-	}
-
-	/**
-	 * Adds simple shorthand completions relevant to CONTROL_GRAPH.
-	 *
-	 * @param set
-	 *            The set to add to.
-	 */
-	private void addFMLControlGraphShorthandCompletions(Set<Completion> set) {
-		if (cgShorthandCache != null) {
-			set.addAll(cgShorthandCache.getShorthandCompletions());
-		}
-	}
-
-	/**
 	 * Set template completion cache in the context of DECLARATIONS
 	 *
 	 * @param shorthandCache
@@ -588,7 +564,7 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 	/**
 	 * This is the main method where completions are computed: what the completion engine proposes at the caret (CORE-F-42), then what it does
 	 * not know yet and the editor adds by the kind of place the caret is in: the {@code use} declarations, the model slots and roles of a
-	 * declaration, the Java classes of an import, and the templates.
+	 * declaration, and the Java classes of an import. The templates come from the engine.
 	 */
 	@Override
 	protected List<Completion> getCompletionsImpl(JTextComponent comp) {
@@ -617,10 +593,8 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 				case DECLARATION_BODY:
 					loadModelSlotCompletions(cu, comp, alreadyEntered, own);
 					loadFlexoRoleCompletions(cu, comp, alreadyEntered, own);
-					addFMLDeclarationsShorthandCompletions(own);
 					break;
 				case STATEMENT:
-					addFMLControlGraphShorthandCompletions(own);
 					break;
 				case IMPORT:
 					loadImportCompletions(own, alreadyEntered, cu);
@@ -634,11 +608,16 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 			// Only match based on stuff after the final '.', since that's what is displayed for all of our completions.
 			String typed = alreadyEntered.substring(alreadyEntered.lastIndexOf('.') + 1);
 			List<Completion> returned = new ArrayList<>();
-			Set<String> templateNames = new HashSet<>();
 			for (Completion c : own) {
 				if (c.getInputText().regionMatches(true, 0, typed, 0, typed.length())) {
 					returned.add(c);
-					templateNames.add(c.getInputText());
+				}
+			}
+			// A template replaces the keyword it begins with: the editor proposes the one or the other
+			Set<String> templateNames = new HashSet<>();
+			for (FMLCompletion proposal : result.items()) {
+				if (proposal.kind() == Kind.SNIPPET) {
+					templateNames.add(proposal.label());
 				}
 			}
 			// What the engine proposes comes first, in its order (its relevance is its rank); a template replaces the keyword it begins with

@@ -1,7 +1,9 @@
 package org.openflexo.fml.rstasupport;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import javax.swing.Icon;
@@ -51,14 +53,15 @@ final class EngineCompletions {
 	 */
 	static Completion toCompletion(CompletionProvider provider, FMLCompletion proposal, int rank, int count) {
 		int relevance = RELEVANCE_BASE + count - rank;
-		if (hasPlaceholders(proposal)) {
+		if (isTemplate(proposal)) {
 			return new EngineTemplateCompletion(provider, proposal, relevance);
 		}
 		return new EngineCompletion(provider, proposal, relevance);
 	}
 
-	private static boolean hasPlaceholders(FMLCompletion proposal) {
-		return proposal.insertion().template().stream().anyMatch(s -> s instanceof Segment.Placeholder);
+	/** A template has a place to fill in, or a place where the caret ends: plain text is inserted as it is */
+	private static boolean isTemplate(FMLCompletion proposal) {
+		return proposal.insertion().template().stream().anyMatch(s -> !(s instanceof Segment.Text));
 	}
 
 	/**
@@ -67,15 +70,21 @@ final class EngineCompletions {
 	 */
 	static String toTemplate(List<Segment> segments) {
 		StringBuilder sb = new StringBuilder();
+		// The same place (the same index) is the same name, which the editor mirrors; two places that would get the same name are numbered
+		Map<Integer, String> nameOfIndex = new HashMap<>();
 		Set<String> names = new HashSet<>();
 		for (Segment segment : segments) {
 			if (segment instanceof Segment.Text text) {
 				sb.append(text.text().replace("$", "$$"));
 			}
 			else if (segment instanceof Segment.Placeholder placeholder) {
-				String name = placeholder.defaultText().isBlank() ? "arg" + placeholder.index() : placeholder.defaultText().replace("}", "");
-				while (!names.add(name)) {
-					name = name + "_" + placeholder.index();
+				String name = nameOfIndex.get(placeholder.index());
+				if (name == null) {
+					name = placeholder.defaultText().isBlank() ? "arg" + placeholder.index() : placeholder.defaultText().replace("}", "");
+					while (!names.add(name)) {
+						name = name + "_" + placeholder.index();
+					}
+					nameOfIndex.put(placeholder.index(), name);
 				}
 				sb.append("${").append(name).append('}');
 			}
@@ -94,7 +103,9 @@ final class EngineCompletions {
 			sb.append(' ').append(escape(proposal.detail()));
 		}
 		if (documentation != null && !documentation.isBlank()) {
-			sb.append("<hr>").append(escape(documentation).replace("\n", "<br>"));
+			// A template shows its code
+			sb.append("<hr>").append(proposal.kind() == Kind.SNIPPET ? "<pre>" + escape(documentation) + "</pre>"
+					: escape(documentation).replace("\n", "<br>"));
 		}
 		return sb.toString();
 	}

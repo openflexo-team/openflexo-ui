@@ -206,7 +206,7 @@ Entries `CORE-F-20` and `CORE-F-21` of `openflexo-core` already list completion 
 `org.openflexo.fml.rstasupport`): members after a dot, the names that begin a path, the types, the keywords valid at the caret. What the engine does
 not know yet stays with the editor, chosen by the place of the caret: the `use` declarations, the model slots and roles of a declaration, the Java
 classes of an import, the templates. Removed: the position-based context of the editor and its path-element and variable completion classes.
-Left: the Java-source leftovers of `FMLSourceCompletionProvider` and the classes only they use; localization of the proposals; `TestFMLEditor*`
+The templates are the engine's too (`CORE-F-42`): the two shorthand caches of the editor only keep the comment completions. Left: the Java-source leftovers of `FMLSourceCompletionProvider` and the classes only they use; localization of the proposals; `TestFMLEditor*`
 tests with a real editor (display needed).
 
 **Acceptance criteria** (to be refined once the cases are listed).

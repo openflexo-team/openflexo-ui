@@ -30,46 +30,11 @@ public class FMLControlGraphShorthandCompletionCache extends ShorthandCompletion
 			DefaultCompletionProvider commentsProvider) {
 
 		super(templateProvider, commentsProvider);
-		String template;
-
 		// load defaults
 
 		FMLTechnologyAdapter technologyAdapter = templateProvider.getServiceManager().getTechnologyAdapterService()
 				.getTechnologyAdapter(FMLTechnologyAdapter.class);
 		LocalizedDelegate locales = technologyAdapter.getLocales();
-
-		template = "log \"${cursor}\";";
-		addShorthandCompletion(new FMLTemplateCompletion(templateProvider, "log", "log", template,
-				locales.localizedForKey("log_template.shortDesc"), locales.localizedForKey("log_template.description")));
-
-		template = "for (${Type} ${item} : ${collection}) {\n\t${cursor}\n}";
-		addShorthandCompletion(new FMLTemplateCompletion(templateProvider, "for", "for-loop", template,
-				locales.localizedForKey("forloop_template.shortDesc"), locales.localizedForKey("forloop_template.description")));
-
-		template = "for (int ${i} = 0; ${i} < ${10}; ${i}++) {\n\t${cursor}\n}";
-		addShorthandCompletion(new FMLTemplateCompletion(templateProvider, "for", "for-iterator-loop", template,
-				locales.localizedForKey("foriteratorloop_template.shortDesc"),
-				locales.localizedForKey("foriteratorloop_template.description")));
-
-		template = "if (${condition}) {\n\t${cursor}\n}";
-		addShorthandCompletion(new FMLTemplateCompletion(templateProvider, "if", "if-cond", template,
-				locales.localizedForKey("ifcond_template.shortDesc"), locales.localizedForKey("ifcond_template.description")));
-
-		template = "if (${condition}) {\n\t${cursor}\n}\nelse {\n\t\n}";
-		addShorthandCompletion(new FMLTemplateCompletion(templateProvider, "if", "if-else", template,
-				locales.localizedForKey("ifelse_template.shortDesc"), locales.localizedForKey("ifelse_template.description")));
-
-		template = "do {\n\t${cursor}\n} while (${condition});";
-		addShorthandCompletion(new FMLTemplateCompletion(templateProvider, "do", "do-loop", template,
-				locales.localizedForKey("do_template.shortDesc"), locales.localizedForKey("do_template.description")));
-
-		template = "while (${condition}) {\n\t${cursor}\n}";
-		addShorthandCompletion(new FMLTemplateCompletion(templateProvider, "while", "while-cond", template,
-				locales.localizedForKey("while_template.shortDesc"), locales.localizedForKey("while_template.description")));
-
-		// template = "switch (${key}) {\n\tcase ${value}:\n\t\t${cursor}\n\t\tbreak;\n\tdefault:\n\t\tbreak;\n}";
-		// addShorthandCompletion(new JavaTemplateCompletion(templateProvider, "switch", "switch-statement", template,
-		// MSG.getString("switch.case.shortDesc"), MSG.getString("switch.case.summary")));
 
 		// Comments
 		addCommentCompletion(new BasicCompletion(commentsProvider, "TODO:", null, locales.localizedForKey("todo_template.description")));
