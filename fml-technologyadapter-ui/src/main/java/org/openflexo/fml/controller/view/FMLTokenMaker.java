@@ -804,10 +804,61 @@ public class FMLTokenMaker extends AbstractJFlexCTokenMaker {
 	 */
 	public void addToken(char[] array, int start, int end, int tokenType,
 						int startOffset, boolean hyperlink) {
+		tokenType = neutralizeQualifiedName(array, start, end, tokenType);
 		super.addToken(array, start,end, tokenType, startOffset, hyperlink);
 		zzStartRead = zzMarkedPos;
 	}
 
+
+
+	/** True while scanning the qualified name of an <code>import</code> or <code>use</code> declaration (up to its ';'). */
+	private boolean inImportOrUse = false;
+
+	/** True once a token other than whitespace or comment has been seen on the current line. */
+	private boolean codeSeenOnLine = false;
+
+	/**
+	 * In an <code>import</code> or <code>use</code> declaration, the segments of a qualified name (<code>org.openflexo.model.String</code>)
+	 * are plain identifiers: a segment spelled like a keyword or a type must not be colored as one.
+	 */
+	private int neutralizeQualifiedName(char[] array, int start, int end, int tokenType) {
+		switch (tokenType) {
+			case Token.WHITESPACE:
+			case Token.COMMENT_EOL:
+			case Token.COMMENT_MULTILINE:
+			case Token.COMMENT_DOCUMENTATION:
+			case Token.NULL:
+				return tokenType;
+			default:
+				break;
+		}
+		String text = new String(array, start, end - start + 1);
+		boolean firstOnLine = !codeSeenOnLine;
+		codeSeenOnLine = true;
+		if (!inImportOrUse) {
+			if (firstOnLine && tokenType == Token.RESERVED_WORD && ("import".equals(text) || "use".equals(text))) {
+				inImportOrUse = true;
+			}
+			return tokenType;
+		}
+		if (";".equals(text)) {
+			inImportOrUse = false;
+			return tokenType;
+		}
+		if ("as".equals(text) || "from".equals(text)) {
+			return tokenType;
+		}
+		switch (tokenType) {
+			case Token.RESERVED_WORD:
+			case Token.RESERVED_WORD_2:
+			case Token.DATA_TYPE:
+			case Token.FUNCTION:
+			case Token.LITERAL_BOOLEAN:
+				return Token.IDENTIFIER;
+			default:
+				return tokenType;
+		}
+	}
 
 	/**
 	 * {@inheritDoc}
@@ -832,6 +883,8 @@ public class FMLTokenMaker extends AbstractJFlexCTokenMaker {
 	public Token getTokenList(Segment text, int initialTokenType, int startOffset) {
 
 		resetTokenList();
+		inImportOrUse = false;
+		codeSeenOnLine = false;
 		this.offsetShift = -text.offset + startOffset;
 
 		// Start off in the proper state.

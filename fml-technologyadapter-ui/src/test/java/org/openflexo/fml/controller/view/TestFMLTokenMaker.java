@@ -76,4 +76,19 @@ public class TestFMLTokenMaker {
 		assertEquals(Token.IDENTIFIER, typeOf("created"));
 		assertEquals(Token.IDENTIFIER, typeOf("string"));
 	}
+
+	@Test
+	public void testKeywordsInImportAndUseAreIdentifiers() {
+		for (String line : new String[] { "import org.openflexo.model.String;", "use org.openflexo.model.String;" }) {
+			FMLTokenMaker tokenMaker = new FMLTokenMaker();
+			for (Token t = tokenMaker.getTokenList(new Segment(line.toCharArray(), 0, line.length()), Token.NULL, 0); t != null
+					&& t.isPaintable(); t = t.getNextToken()) {
+				if (t.getLexeme().equals("model") || t.getLexeme().equals("String")) {
+					assertEquals(line, Token.IDENTIFIER, t.getType());
+				}
+			}
+		}
+		// outside an import, String is still a type
+		assertEquals(Token.DATA_TYPE, typeOf("String"));
+	}
 }
