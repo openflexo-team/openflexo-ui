@@ -24,6 +24,7 @@ import org.fife.ui.autocomplete.DefaultCompletionProvider;
 import org.fife.ui.autocomplete.LanguageAwareCompletionProvider;
 import org.fife.ui.autocomplete.ParameterizedCompletion;
 import org.openflexo.fml.controller.FMLTechnologyAdapterController;
+import org.openflexo.foundation.FlexoServiceManager;
 import org.openflexo.fml.rstasupport.buildpath.LibraryInfo;
 import org.openflexo.foundation.fml.FMLCompilationUnit;
 
@@ -56,8 +57,17 @@ public class FMLCompletionProvider extends LanguageAwareCompletionProvider {
 	 *            unique <tt>JarManager</tt>.
 	 */
 	public FMLCompletionProvider(JarManager jarManager, FMLTechnologyAdapterController fmlTAController) {
+		this(jarManager, fmlTAController, null);
+	}
 
-		super(new FMLSourceCompletionProvider(jarManager, fmlTAController));
+	/**
+	 * @param serviceManager
+	 *            the service manager to use when there is no controller of the technology adapter (a host without the whole application,
+	 *            a test); null otherwise
+	 */
+	public FMLCompletionProvider(JarManager jarManager, FMLTechnologyAdapterController fmlTAController, FlexoServiceManager serviceManager) {
+
+		super(new FMLSourceCompletionProvider(jarManager, fmlTAController, serviceManager));
 		this.fmlTAController = fmlTAController;
 		this.sourceProvider = (FMLSourceCompletionProvider) getDefaultCompletionProvider();
 		sourceProvider.setJavaProvider(this);

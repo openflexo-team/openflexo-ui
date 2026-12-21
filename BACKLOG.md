@@ -177,7 +177,7 @@ focused concept, so "create a child of" a nested concept opens the wizard in err
 the loaded concepts extending the moved one are checked (`getChildFlexoConcepts`); the parent selector of the wizard is not filtered by
 the container (the page reports the incompatibility).
 
-### UI-F-5 — Improve code completion in the FML editor and in the FML language server  ·  `TODO`
+### UI-F-5 — Improve code completion in the FML editor and in the FML language server  ·  `IN PROGRESS`
 
 **GitHub:** [openflexo-team/openflexo-ui#13](https://github.com/openflexo-team/openflexo-ui/issues/13)
 
@@ -198,6 +198,16 @@ Entries `CORE-F-20` and `CORE-F-21` of `openflexo-core` already list completion 
 - Repository split: a single entry for both targets, or two linked entries (`openflexo-ui` and `openflexo-core`).
 - Relation with the syntax tracked in `CORE-F-20` (lambdas) and `CORE-F-21` (anonymous element of `where`), which add things to complete.
 - Impacts to inventory: localization, performance on large models, the state of an incomplete or invalid document while it is being typed.
+
+**Decided (2026-12-21).** One completion engine shared by the editor and the language server, in `fml-completion` of `openflexo-core`
+(`CORE-F-42`, which holds the design and its progress); this entry is the editor side: the adapter, and the cleanup of what it replaces.
+
+**Progress (2026-12-21).** The editor completes through the engine (`EngineCompletions`, `EngineCompletion`, `EngineTemplateCompletion` in
+`org.openflexo.fml.rstasupport`): members after a dot, the names that begin a path, the types, the keywords valid at the caret. What the engine does
+not know yet stays with the editor, chosen by the place of the caret: the `use` declarations, the model slots and roles of a declaration, the Java
+classes of an import, the templates. Removed: the position-based context of the editor and its path-element and variable completion classes.
+Left: the Java-source leftovers of `FMLSourceCompletionProvider` and the classes only they use; localization of the proposals; `TestFMLEditor*`
+tests with a real editor (display needed).
 
 **Acceptance criteria** (to be refined once the cases are listed).
 - The listed cases are completed in the integrated editor, with only valid proposals for the context.

@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.logging.Logger;
@@ -53,6 +54,9 @@ import org.openflexo.fml.rstasupport.rjc.lang.TypeArgument;
 import org.openflexo.foundation.FlexoServiceManager;
 import org.openflexo.foundation.fml.ElementImportDeclaration;
 import org.openflexo.foundation.fml.FMLCompilationUnit;
+import org.openflexo.foundation.fml.completion.CompletionResult;
+import org.openflexo.foundation.fml.completion.FMLCompletion;
+import org.openflexo.foundation.fml.completion.Kind;
 import org.openflexo.foundation.fml.FMLObject;
 import org.openflexo.foundation.fml.FMLPrettyPrintable;
 import org.openflexo.foundation.fml.FlexoBehaviour;
@@ -109,6 +113,9 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 	 */
 	private final FMLTechnologyAdapterController fmlTAController;
 
+	/** Used when there is no controller of the technology adapter */
+	private final FlexoServiceManager serviceManager;
+
 	private static final String JAVA_LANG_PACKAGE = "java.lang.*";
 	private static final String THIS = "this";
 
@@ -123,7 +130,17 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 	 *            The jar manager for this provider.
 	 */
 	FMLSourceCompletionProvider(JarManager jarManager, FMLTechnologyAdapterController fmlTAController) {
+		this(jarManager, fmlTAController, null);
+	}
+
+	/**
+	 * @param serviceManager
+	 *            the service manager to use when there is no controller of the technology adapter (a host without the whole application,
+	 *            a test); null otherwise
+	 */
+	FMLSourceCompletionProvider(JarManager jarManager, FMLTechnologyAdapterController fmlTAController, FlexoServiceManager serviceManager) {
 		this.fmlTAController = fmlTAController;
+		this.serviceManager = serviceManager;
 		if (jarManager == null) {
 			jarManager = new JarManager();
 		}
@@ -141,7 +158,7 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 		if (getFMLTechnologyAdapterController() != null) {
 			return getFMLTechnologyAdapterController().getServiceManager();
 		}
-		return null;
+		return serviceManager;
 	}
 
 	public FMLCompletionProvider getFMLProvider() {
@@ -150,205 +167,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 
 	public FMLCompilationUnit getCompilationUnit() {
 		return getFMLProvider().getCompilationUnit();
-	}
-
-	/**
-	 * Represents the context in which a completion is computed
-	 * 
-	 * It relies on the last parsed FML object where the caret is located
-	 * 
-	 */
-	class CompletionContext {
-		final FMLObjectNode<?, FMLPrettyPrintable, ?> enclosingObjectNode;
-		final Bindable context;
-
-		/**
-		 * Build a CompletionContext based on the caret location
-		 * 
-		 * @param cu
-		 * @param textArea
-		 */
-		CompletionContext(FMLCompilationUnit cu, JTextComponent textArea) {
-			this.enclosingObjectNode = getEnclosingFMLObjectNode(cu, textArea);
-			if (enclosingObjectNode != null) {
-				FMLPrettyPrintable enclosingObject = enclosingObjectNode.getModelObject();
-				// System.out.println("enclosingObject=" + enclosingObject);
-				if (enclosingObject instanceof Sequence) {
-					// System.out.println("Returning FML:\n" + (((Sequence) enclosingObject).getControlGraph1()).getFMLPrettyPrint());
-					context = ((Sequence) enclosingObject).getControlGraph1();
-				}
-				else if (enclosingObject instanceof UseModelSlotDeclaration) {
-					context = ((UseModelSlotDeclaration) enclosingObject).getCompilationUnit();
-				}
-				else if (enclosingObject instanceof NamespaceDeclaration) {
-					context = ((NamespaceDeclaration) enclosingObject).getCompilationUnit();
-				}
-				else if (enclosingObject instanceof JavaImportDeclaration) {
-					context = ((JavaImportDeclaration) enclosingObject).getCompilationUnit();
-				}
-				else if (enclosingObject instanceof ElementImportDeclaration) {
-					context = ((ElementImportDeclaration) enclosingObject).getCompilationUnit();
-				}
-				else if (enclosingObject instanceof org.openflexo.foundation.fml.TypeDeclaration) {
-					context = ((org.openflexo.foundation.fml.TypeDeclaration) enclosingObject).getCompilationUnit();
-				}
-				else if (enclosingObject instanceof FMLMetaData) {
-					FMLObject owner = ((FMLMetaData) enclosingObject).getOwner();
-					if (owner instanceof VirtualModel) {
-						context = owner.getDeclaringCompilationUnit();
-					}
-					else if (owner instanceof FlexoConcept) {
-						if (((FlexoConcept) owner).getContainerFlexoConcept() != null) {
-							context = ((FlexoConcept) owner).getContainerFlexoConcept();
-						}
-						else {
-							context = ((FlexoConcept) owner).getOwner();
-						}
-					}
-					else if (owner instanceof FlexoProperty) {
-						context = ((FlexoProperty<?>) owner).getFlexoConcept();
-					}
-					else if (owner instanceof FlexoBehaviour) {
-						context = ((FlexoBehaviour) owner).getFlexoConcept();
-					}
-					else {
-						context = enclosingObject;
-					}
-				}
-				else if (enclosingObject instanceof FlexoBehaviour) {
-					// System.out.println("Bon, ben :\n" + enclosingObjectNode.debug());
-					FlexoBehaviourNode<?, ?> behaviourNode = (FlexoBehaviourNode<?, ?>) enclosingObjectNode;
-					RawSourcePosition lBrcPosition = behaviourNode.getLBrcPosition();
-					RawSourcePosition rBrcPosition = behaviourNode.getRBrcPosition();
-					RawSourcePosition currentPosition = enclosingObjectNode.getRawSource().new RawSourcePosition(
-							((RSyntaxTextArea) textArea).getCaretLineNumber() + 1,
-							((RSyntaxTextArea) textArea).getCaretOffsetFromLineStart());
-					// System.out.println("Current:" + currentPosition);
-					// System.out.println("lBrcPosition:" + lBrcPosition);
-					// System.out.println("rBrcPosition:" + rBrcPosition);
-					if (lBrcPosition != null && rBrcPosition != null && currentPosition.isAfter(lBrcPosition)
-							&& currentPosition.isBefore(rBrcPosition)) {
-						// Special case where a FlexoBehaviour is targeted, but inside its control graph
-						context = ((FlexoBehaviour) enclosingObject).getControlGraph();
-					}
-					else {
-						context = enclosingObject;
-					}
-				}
-				else {
-					context = enclosingObject;
-				}
-			}
-			else {
-				context = null;
-			}
-			// System.out.println("context=" + context);
-		}
-
-		/**
-		 * Return context type, as represented by the context object
-		 * 
-		 * @return
-		 */
-		ContextType getContextType() {
-			if (context instanceof FMLCompilationUnit) {
-				return ContextType.COMPILATION_UNIT_DECLARATION;
-			}
-			else if (context instanceof FlexoConcept || context instanceof FlexoProperty || context instanceof FlexoBehaviour) {
-				return ContextType.DECLARATION;
-			}
-			else if (context instanceof FMLControlGraph) {
-				return ContextType.CONTROL_GRAPH;
-			}
-			else {
-				logger.warning("Unexpected context: " + context);
-				return ContextType.DECLARATION;
-			}
-		}
-
-		/**
-		 * Return the {@link BindingModel} applicable in this context
-		 * 
-		 * @return
-		 */
-		public BindingModel getBindingModel() {
-			if (context instanceof FMLControlGraph) {
-				return ((FMLControlGraph) context).getInferedBindingModel();
-			}
-			if (context != null) {
-				return context.getBindingModel();
-			}
-			return null;
-		}
-
-		/**
-		 * Return the {@link BindingFactory} applicable in this context
-		 * 
-		 * @return
-		 */
-		public BindingFactory getBindingFactory() {
-			if (context != null) {
-				return context.getBindingFactory();
-			}
-			return null;
-		}
-
-		/**
-		 * Build a dummy {@link Bindable} with applicable {@link BindingModel} and {@link BindingFactory}
-		 * 
-		 * @return
-		 */
-		Bindable makeDefaultBindable() {
-			return new DefaultBindable() {
-				@Override
-				public BindingModel getBindingModel() {
-					return CompletionContext.this.getBindingModel();
-				}
-
-				@Override
-				public BindingFactory getBindingFactory() {
-					return CompletionContext.this.getBindingFactory();
-				}
-
-				@Override
-				public void notifiedBindingDecoded(DataBinding<?> dataBinding) {
-				}
-
-				@Override
-				public void notifiedBindingChanged(DataBinding<?> dataBinding) {
-				}
-			};
-		}
-
-	}
-
-	/**
-	 * Completion context is basically classified into three kinds:
-	 * <ul>
-	 * <li>COMPILATION_UNIT_DECLARATION : declarations outside {@link VirtualModel}</li>
-	 * <li>DECLARATION : declarations relative to a {@link VirtualModel} or a {@link FlexoConcept} (outside any {@link FlexoBehaviour})</li>
-	 * <li>CONTROL_GRAPH : imperative code inside a {@link FlexoBehaviour} control graph</li>
-	 * </ul>
-	 */
-	enum ContextType {
-		COMPILATION_UNIT_DECLARATION, DECLARATION, CONTROL_GRAPH
-	}
-
-	private CompletionContext getRelevantContext(FMLCompilationUnit cu, JTextComponent textArea) {
-		return new CompletionContext(cu, textArea);
-	}
-
-	private FMLObjectNode<?, FMLPrettyPrintable, ?> getEnclosingFMLObjectNode(FMLCompilationUnit cu, JTextComponent textArea) {
-		if (textArea instanceof RSyntaxTextArea) {
-			FMLCompilationUnitNode cuNode = (FMLCompilationUnitNode) cu.getPrettyPrintDelegate();
-			if (cuNode != null) {
-				// System.out.println("At line=" + (((RSyntaxTextArea) textArea).getCaretLineNumber() + 1) + " row="
-				// + ((RSyntaxTextArea) textArea).getCaretOffsetFromLineStart());
-				return cuNode.getFMLObjectNodeAtLocation(((RSyntaxTextArea) textArea).getCaretLineNumber() + 1,
-						((RSyntaxTextArea) textArea).getCaretOffsetFromLineStart(), FMLPrettyPrintable.class);
-			}
-		}
-		return null;
 	}
 
 	private void addCompletionsForStaticMembers(Set<Completion> set, FMLCompilationUnit cu, ClassFile cf, String pkg) {
@@ -768,116 +586,77 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 	}
 
 	/**
-	 * This is the main method where completions are computed
+	 * This is the main method where completions are computed: what the completion engine proposes at the caret (CORE-F-42), then what it does
+	 * not know yet and the editor adds by the kind of place the caret is in: the {@code use} declarations, the model slots and roles of a
+	 * declaration, the Java classes of an import, and the templates.
 	 */
 	@Override
 	protected List<Completion> getCompletionsImpl(JTextComponent comp) {
-
-		// System.out.println("getCompletionsImpl() in SourceCompletionProvider");
 
 		comp.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 
 		try {
 
-			completions = new ArrayList<>();// completions.clear();
+			completions = new ArrayList<>();
 
 			FMLCompilationUnit cu = fmlProvider.getCompilationUnit();
-
-			// System.out.println("ici FMLCompilationUnit=" + cu);
-
 			if (cu == null) {
 				return completions; // empty
 			}
 
-			// TODO
-
-			Set<Completion> set = new TreeSet<>();
-
-			// Cut down the list to just those matching what we've typed.
+			CompletionResult result = EngineCompletions.complete(cu, comp);
 			// Note: getAlreadyEnteredText() never returns null
 			String alreadyEntered = getAlreadyEnteredText(comp);
 
-			// int lastDot = text.lastIndexOf('.');
-			// boolean qualified = lastDot > -1;
-			// String prefix = qualified ? text.substring(0, lastDot) : null;
-			CompletionContext context = getRelevantContext(cu, comp);
-
-			System.out.println("Computing completions, context is " + context.context + " of " + context.getContextType());
-
-			// Special case - end of a String literal
-			boolean stringLiteralMember = checkStringLiteralMember(comp, alreadyEntered, cu, set);
-
-			// System.out.println("stringLiteralMember=" + stringLiteralMember);
-
-			// Not after a String literal - regular code completion
-			if (!stringLiteralMember) {
-
-				// Don't add shorthand completions if they're typing something
-				// qualified
-				if (alreadyEntered.indexOf('.') == -1) {
-					switch (context.getContextType()) {
-						case COMPILATION_UNIT_DECLARATION:
-							loadUsesCompletions(cu, comp, alreadyEntered, set);
-							break;
-						case DECLARATION:
-							loadModelSlotCompletions(cu, comp, alreadyEntered, set);
-							loadFlexoRoleCompletions(cu, comp, alreadyEntered, set);
-							addFMLDeclarationsShorthandCompletions(set);
-							break;
-						case CONTROL_GRAPH:
-							addFMLControlGraphShorthandCompletions(set);
-							loadCompletionsForCaretPosition(cu, comp, alreadyEntered, set);
-							break;
-						default:
-							break;
-					}
-				}
-				else {
-					// TODO: gerer mieux tout ca !!!
-					loadCompletionsForCaretPosition(cu, comp, alreadyEntered, set);
-				}
-
-				// loadCompletionsForCaretPosition(cu, comp, alreadyEntered, set);
-
-				loadImportCompletions(set, alreadyEntered, cu);
-
-				// Add completions for fully-qualified stuff (e.g. "com.sun.jav")
-				// long startTime = System.currentTimeMillis();
-				jarManager.addCompletions(this, alreadyEntered, set);
-				// long time = System.currentTimeMillis() - startTime;
-				// System.out.println("jar completions loaded in: " + time);
-
-				// Loop through all types declared in this source, and provide
-				// completions depending on in what type/method/etc. the caret's in.
-				// loadCompletionsForCaretPosition(cu, comp, alreadyEntered, set);
-
+			Set<Completion> own = new TreeSet<>();
+			switch (result.site()) {
+				case UNIT_TOP_LEVEL:
+				case USE_DECLARATION:
+					loadUsesCompletions(cu, comp, alreadyEntered, own);
+					break;
+				case DECLARATION_BODY:
+					loadModelSlotCompletions(cu, comp, alreadyEntered, own);
+					loadFlexoRoleCompletions(cu, comp, alreadyEntered, own);
+					addFMLDeclarationsShorthandCompletions(own);
+					break;
+				case STATEMENT:
+					addFMLControlGraphShorthandCompletions(own);
+					break;
+				case IMPORT:
+					loadImportCompletions(own, alreadyEntered, cu);
+					// Add completions for fully-qualified stuff (e.g. "com.sun.jav")
+					jarManager.addCompletions(this, alreadyEntered, own);
+					break;
+				default:
+					break;
 			}
 
-			// Do a final sort of all of our completions and we're good to go!
-			completions = new ArrayList<>(set);
+			// Only match based on stuff after the final '.', since that's what is displayed for all of our completions.
+			String typed = alreadyEntered.substring(alreadyEntered.lastIndexOf('.') + 1);
+			List<Completion> returned = new ArrayList<>();
+			Set<String> templateNames = new HashSet<>();
+			for (Completion c : own) {
+				if (c.getInputText().regionMatches(true, 0, typed, 0, typed.length())) {
+					returned.add(c);
+					templateNames.add(c.getInputText());
+				}
+			}
+			// What the engine proposes comes first, in its order (its relevance is its rank); a template replaces the keyword it begins with
+			List<Completion> proposed = new ArrayList<>();
+			int rank = 0;
+			for (FMLCompletion proposal : result.items()) {
+				if (proposal.kind() != Kind.KEYWORD || !templateNames.contains(proposal.label())) {
+					proposed.add(EngineCompletions.toCompletion(this, proposal, rank, result.items().size()));
+				}
+				rank++;
+			}
+			returned.addAll(0, proposed);
+
+			// The list the editor asks tooltips of is sorted
+			completions = new ArrayList<>(returned);
 			Collections.sort(completions);
 
-			// Only match based on stuff after the final '.', since that's what is
-			// displayed for all of our completions.
-			alreadyEntered = alreadyEntered.substring(alreadyEntered.lastIndexOf('.') + 1);
-
-			@SuppressWarnings("unchecked")
-			int start = Collections.binarySearch(completions, alreadyEntered, comparator);
-			if (start < 0) {
-				start = -(start + 1);
-			}
-			else {
-				// There might be multiple entries with the same input text.
-				while (start > 0 && comparator.compare(completions.get(start - 1), alreadyEntered) == 0) {
-					start--;
-				}
-			}
-
-			@SuppressWarnings("unchecked")
-			int end = Collections.binarySearch(completions, alreadyEntered + '{', comparator);
-			end = -(end + 1);
-
-			return completions.subList(start, end);
+			return returned;
 
 		} finally {
 			comp.setCursor(Cursor.getPredefinedCursor(Cursor.TEXT_CURSOR));
@@ -933,96 +712,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 		return Character.isJavaIdentifierPart(ch) || ch == '.';
 	}
 
-	/**
-	 * Loads completions based on the current caret location in the source. In other words:
-	 *
-	 * <ul>
-	 * <li>If the caret is anywhere in a class, the names of all methods and fields in the class are loaded. Methods and fields in super
-	 * classes are also loaded. TODO: Get super methods/fields added correctly by access!
-	 * <li>If the caret is in a field, local variables currently accessible are loaded.
-	 * </ul>
-	 *
-	 * @param cu
-	 *            The compilation unit being parsed.
-	 * @param comp
-	 *            The text component.
-	 * @param alreadyEntered
-	 *            The already-entered text.
-	 * @param retVal
-	 *            The set of values to add to.
-	 */
-	private void loadCompletionsForCaretPosition(FMLCompilationUnit cu, JTextComponent comp, String alreadyEntered,
-			Set<Completion> retVal) {
-
-		int lastDot = alreadyEntered.lastIndexOf('.');
-		boolean qualified = lastDot > -1;
-		String prefix = qualified ? alreadyEntered.substring(0, lastDot) : null;
-		CompletionContext context = getRelevantContext(cu, comp);
-
-		System.out.println("alreadyEntered=" + alreadyEntered);
-		System.out.println("prefix=" + prefix);
-		System.out.println("context=" + context);
-		/*RawSourceFragment f = ((FMLObjectNode) enclosingObject.getPrettyPrintDelegate()).getFragment();
-		System.out.println("fragment: " + f);
-		System.out.println("[" + f.getRawText() + "]");
-		
-		System.out.println("FML:\n" + enclosingObject.getFMLPrettyPrint());*/
-
-		if (StringUtils.isNotEmpty(prefix)) {
-			// If prefix is not empty, we are about to complete a BindingPath
-			// First build a bindable disconnected from "real" model with same BindingModel and BindingFactory
-			Bindable defaultBindable = context.makeDefaultBindable();
-			// First build existing path
-			DataBinding<?> existingBinding = new DataBinding<>(prefix, defaultBindable);
-			// System.out.println("Hop le binding " + existingBinding);
-			// System.out.println("valid: " + existingBinding.isValid());
-			// System.out.println("reason: " + existingBinding.invalidBindingReason());
-			// System.out.println("type: " + existingBinding.getAnalyzedType());
-			if (existingBinding.isValid()) {
-				loadCompletionsForType(context, existingBinding.getAnalyzedType(), retVal);
-				// Thread.dumpStack();
-			}
-		}
-		else {
-
-			if (context == cu) {
-				/*String template = "import tutu.Prout as ${PROUT};";
-				// String template = "System.out.println(${});${cursor}";
-				JavaTemplateCompletion completion = new JavaTemplateCompletion(this, "prout", "prout", template, "un petit prout",
-						"un gros prout");
-				retVal.add(completion);
-				System.out.println("Ici");*/
-				// System.exit(-1);
-				loadUsesCompletions(cu, comp, alreadyEntered, retVal);
-			}
-
-			loadRootCompletions(context, retVal);
-		}
-
-		/*
-		Iterator<TypeDeclaration> i = cu.getTypeDeclarationIterator();
-		while (i.hasNext()) {
-		
-			TypeDeclaration td = i.next();
-			start = td.getBodyStartOffset();
-			end = td.getBodyEndOffset();
-		
-			if (caret > start && caret <= end) {
-				loadCompletionsForCaretPosition(cu, comp, alreadyEntered, retVal, td, prefix, caret);
-			}
-		
-			else if (caret < start) {
-				break; // We've passed any type declarations we could be in
-			}
-		
-		}
-		
-		// long time = System.currentTimeMillis() - startTime;
-		// System.out.println("methods/fields/localvars loaded in: " + time);
-		 */
-
-	}
-
 	private void loadUsesCompletions(FMLCompilationUnit cu, JTextComponent comp, String alreadyEntered, Set<Completion> retVal) {
 
 		if (cu.getTechnologyAdapterService() != null) {
@@ -1048,49 +737,16 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 
 	private void loadFlexoRoleCompletions(FMLCompilationUnit cu, JTextComponent comp, String alreadyEntered, Set<Completion> retVal) {
 
+		// The service manager of the unit: the controller of the technology adapter is not always there
+		FlexoServiceManager serviceManager = cu.getServiceManager() != null ? cu.getServiceManager() : getServiceManager();
+		if (serviceManager == null || serviceManager.getTechnologyAdapterService() == null) {
+			return;
+		}
 		for (UseModelSlotDeclaration useModelSlotDeclaration : cu.getAccessibleUseDeclarations()) {
-			for (Class<? extends FlexoRole<?>> roleClass : getServiceManager().getTechnologyAdapterService()
+			for (Class<? extends FlexoRole<?>> roleClass : serviceManager.getTechnologyAdapterService()
 					.getAvailableFlexoRoleTypes(useModelSlotDeclaration.getModelSlotClass())) {
 				retVal.add(new FlexoRoleDeclarationCompletion<>(this, alreadyEntered, roleClass));
 			}
-		}
-	}
-
-	private void loadRootCompletions(CompletionContext context, Set<Completion> retVal) {
-		if (context == null) {
-			return;
-		}
-
-		BindingModel bindingModel = context.getBindingModel();
-
-		if (context instanceof FMLControlGraph) {
-			bindingModel = ((FMLControlGraph) context).getInferedBindingModel();
-		}
-
-		if (bindingModel != null) {
-			for (int i = 0; i < bindingModel.getBindingVariablesCount(); i++) {
-				BindingVariable bv = bindingModel.getBindingVariableAt(i);
-				// System.out.println(" > " + bv + " of " + bv.getClass().getSimpleName());
-				retVal.add(BindingVariableCompletionFactory.makeBindingVariableCompletion(this, bv));
-			}
-		}
-	}
-
-	private void loadCompletionsForType(CompletionContext context, java.lang.reflect.Type type, Set<Completion> retVal) {
-		BindingFactory bf = context.getBindingFactory();
-
-		BindingVariable dummyBV = new BindingVariable("temp", type);
-		List<? extends SimplePathElement<?>> accessibleSimplePathElements = bf.getAccessibleSimplePathElements(dummyBV, context.context);
-		List<? extends FunctionPathElement<?>> accessibleFunctionPathElements = bf.getAccessibleFunctionPathElements(dummyBV,
-				context.context);
-
-		for (SimplePathElement<?> simplePathElement : accessibleSimplePathElements) {
-			// System.out.println(" > " + simplePathElement);
-			retVal.add(BindingPathElementCompletionFactory.makeSimplePathElementCompletion(this, simplePathElement));
-		}
-		for (FunctionPathElement<?> functionPathElement : accessibleFunctionPathElements) {
-			// System.out.println(" > " + functionPathElement);
-			retVal.add(BindingPathElementCompletionFactory.makeFunctionPathElementCompletion(this, functionPathElement));
 		}
 	}
 
