@@ -36,6 +36,7 @@ import org.fife.ui.autocomplete.Completion;
 import org.fife.ui.rsyntaxtextarea.RSyntaxDocument;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.openflexo.fml.controller.FMLTechnologyAdapterController;
+import org.openflexo.foundation.fml.completion.FMLCompletion;
 import org.openflexo.fml.controller.widget.fmleditor.FMLEditorParser;
 import org.openflexo.fml.controller.widget.fmleditor.FMLRSyntaxTextArea;
 import org.openflexo.foundation.fml.FMLCompilationUnit;
@@ -526,8 +527,19 @@ public class FMLLanguageSupport extends AbstractLanguageSupport {
 				}
 			}
 
+			// A proposal of the completion engine may add the import of the class it writes (CORE-F-42): the same atomic edit
+			FMLCompletion engineProposal = c instanceof EngineCompletion engine && !engine.getProposal().additionalEdits().isEmpty()
+					? engine.getProposal()
+					: null;
+			if (engineProposal != null) {
+				textArea.beginAtomicEdit();
+			}
+
 			try {
 				super.insertCompletion(c, typedParamListStartChar);
+				if (engineProposal != null) {
+					EngineCompletions.applyAdditionalEdits(textArea.getDocument(), engineProposal);
+				}
 				if (importInfo != null) {
 					textArea.insert(importInfo.text, importInfo.offs);
 				}

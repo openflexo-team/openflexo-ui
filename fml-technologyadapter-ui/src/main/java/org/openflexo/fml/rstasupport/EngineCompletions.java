@@ -1,12 +1,17 @@
 package org.openflexo.fml.rstasupport;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.swing.Icon;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.Document;
 import javax.swing.text.JTextComponent;
 
 import org.fife.ui.autocomplete.Completion;
@@ -20,6 +25,7 @@ import org.openflexo.foundation.fml.completion.FMLCompletion;
 import org.openflexo.foundation.fml.completion.FMLCompletionEngine;
 import org.openflexo.foundation.fml.completion.Kind;
 import org.openflexo.foundation.fml.completion.Segment;
+import org.openflexo.foundation.fml.completion.TextEdit;
 import org.openflexo.foundation.fml.completion.Trigger;
 import org.openflexo.icon.FMLIconLibrary;
 
@@ -29,6 +35,8 @@ import org.openflexo.icon.FMLIconLibrary;
  * model: in the thread of the editor.
  */
 final class EngineCompletions {
+
+	private static final Logger logger = Logger.getLogger(EngineCompletions.class.getPackage().getName());
 
 	private static final FMLCompletionEngine ENGINE = FMLCompletionEngine.withRegisteredContributors();
 
@@ -57,6 +65,26 @@ final class EngineCompletions {
 			return new EngineTemplateCompletion(provider, proposal, relevance);
 		}
 		return new EngineCompletion(provider, proposal, relevance);
+	}
+
+	/**
+	 * Apply the edits that come with a proposal elsewhere than at the caret (an import), after the proposal is inserted. Their offsets are those
+	 * of the text the completion was asked on: they are all before the caret, so the insertion at the caret did not move them. The last one first,
+	 * so that each keeps its offset.
+	 */
+	static void applyAdditionalEdits(Document document, FMLCompletion proposal) {
+		List<TextEdit> edits = new ArrayList<>(proposal.additionalEdits());
+		edits.sort((a, b) -> Integer.compare(b.range().start(), a.range().start()));
+		for (TextEdit edit : edits) {
+			try {
+				if (edit.range().end() <= document.getLength()) {
+					document.remove(edit.range().start(), edit.range().length());
+					document.insertString(edit.range().start(), edit.newText(), null);
+				}
+			} catch (BadLocationException e) {
+				logger.log(Level.WARNING, "Cannot add " + edit.newText(), e);
+			}
+		}
 	}
 
 	/** A template has a place to fill in, or a place where the caret ends: plain text is inserted as it is */

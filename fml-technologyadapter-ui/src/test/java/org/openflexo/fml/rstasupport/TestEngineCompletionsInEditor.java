@@ -148,6 +148,17 @@ public class TestEngineCompletionsInEditor extends OpenflexoTestCase {
 	}
 
 	@Test
+	public void theImportOfAJavaClassIsAddedAtTheInsertion() throws Exception {
+		String typed = SHOP.replace("      return prefix;", "      x = new ArrayLi|");
+		JTextArea text = new JTextArea(typed.replace("|", ""));
+		text.setCaretPosition(typed.indexOf('|'));
+		EngineCompletion list = (EngineCompletion) completionsAt(text).stream()
+				.filter(c -> c instanceof EngineCompletion e && "java.util.ArrayList".equals(e.getProposal().detail())).findFirst().get();
+		EngineCompletions.applyAdditionalEdits(text.getDocument(), list.getProposal());
+		assertTrue(text.getText(), text.getText().startsWith("import java.util.ArrayList;\n\nmodel Shop"));
+	}
+
+	@Test
 	public void documentationIsHtmlAndComputedOnDemand() {
 		int[] calls = { 0 };
 		FMLCompletion proposal = FMLCompletion.of("a<b", Kind.PROPERTY, Insertion.text(TextRange.empty(0), "a<b")).withDetail("List<String>")
