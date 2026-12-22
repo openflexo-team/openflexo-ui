@@ -146,7 +146,7 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 		}
 		this.jarManager = jarManager;
 		setParameterizedCompletionParams('(', ", ", ')');
-		setAutoActivationRules(false, "."); // Default - only activate after '.'
+		setAutoActivationRules(false, ".@"); // activate after a dot (members) and an at sign (annotations)
 		setParameterChoicesProvider(new SourceParamChoicesProvider());
 	}
 
