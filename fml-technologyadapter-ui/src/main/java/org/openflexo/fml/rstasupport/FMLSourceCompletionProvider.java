@@ -62,10 +62,8 @@ import org.openflexo.foundation.fml.FMLPrettyPrintable;
 import org.openflexo.foundation.fml.FlexoBehaviour;
 import org.openflexo.foundation.fml.FlexoConcept;
 import org.openflexo.foundation.fml.FlexoProperty;
-import org.openflexo.foundation.fml.FlexoRole;
 import org.openflexo.foundation.fml.JavaImportDeclaration;
 import org.openflexo.foundation.fml.NamespaceDeclaration;
-import org.openflexo.foundation.fml.UseModelSlotDeclaration;
 import org.openflexo.foundation.fml.VirtualModel;
 import org.openflexo.foundation.fml.controlgraph.FMLControlGraph;
 import org.openflexo.foundation.fml.controlgraph.Sequence;
@@ -563,8 +561,8 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 
 	/**
 	 * This is the main method where completions are computed: what the completion engine proposes at the caret (CORE-F-42), then what it does
-	 * not know yet and the editor adds by the kind of place the caret is in: the {@code use} declarations, the model slots and roles of a
-	 * declaration, and the Java classes of an import. The templates come from the engine.
+	 * not know yet and the editor adds by the kind of place the caret is in: the {@code use} declarations
+	 * and the Java classes of an import. The templates come from the engine.
 	 */
 	@Override
 	protected List<Completion> getCompletionsImpl(JTextComponent comp) {
@@ -589,10 +587,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 				case UNIT_TOP_LEVEL:
 				case USE_DECLARATION:
 					loadUsesCompletions(cu, comp, alreadyEntered, own);
-					break;
-				case DECLARATION_BODY:
-					loadModelSlotCompletions(cu, comp, alreadyEntered, own);
-					loadFlexoRoleCompletions(cu, comp, alreadyEntered, own);
 					break;
 				case STATEMENT:
 					break;
@@ -705,28 +699,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 			}
 		}
 
-	}
-
-	private void loadModelSlotCompletions(FMLCompilationUnit cu, JTextComponent comp, String alreadyEntered, Set<Completion> retVal) {
-
-		for (UseModelSlotDeclaration useModelSlotDeclaration : cu.getAccessibleUseDeclarations()) {
-			retVal.add(new ModelSlotDeclarationCompletion<>(this, alreadyEntered, useModelSlotDeclaration.getModelSlotClass()));
-		}
-	}
-
-	private void loadFlexoRoleCompletions(FMLCompilationUnit cu, JTextComponent comp, String alreadyEntered, Set<Completion> retVal) {
-
-		// The service manager of the unit: the controller of the technology adapter is not always there
-		FlexoServiceManager serviceManager = cu.getServiceManager() != null ? cu.getServiceManager() : getServiceManager();
-		if (serviceManager == null || serviceManager.getTechnologyAdapterService() == null) {
-			return;
-		}
-		for (UseModelSlotDeclaration useModelSlotDeclaration : cu.getAccessibleUseDeclarations()) {
-			for (Class<? extends FlexoRole<?>> roleClass : serviceManager.getTechnologyAdapterService()
-					.getAvailableFlexoRoleTypes(useModelSlotDeclaration.getModelSlotClass())) {
-				retVal.add(new FlexoRoleDeclarationCompletion<>(this, alreadyEntered, roleClass));
-			}
-		}
 	}
 
 	/**
