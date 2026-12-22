@@ -71,9 +71,6 @@ import org.openflexo.foundation.fml.md.FMLMetaData;
 import org.openflexo.foundation.fml.parser.FMLObjectNode;
 import org.openflexo.foundation.fml.parser.fmlnodes.FMLCompilationUnitNode;
 import org.openflexo.foundation.fml.parser.fmlnodes.FlexoBehaviourNode;
-import org.openflexo.foundation.technologyadapter.ModelSlot;
-import org.openflexo.foundation.technologyadapter.TechnologyAdapter;
-import org.openflexo.foundation.technologyadapter.TechnologyAdapterService;
 import org.openflexo.logging.FlexoLogger;
 import org.openflexo.p2pp.RawSource.RawSourcePosition;
 import org.openflexo.toolbox.StringUtils;
@@ -561,8 +558,7 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 
 	/**
 	 * This is the main method where completions are computed: what the completion engine proposes at the caret (CORE-F-42), then what it does
-	 * not know yet and the editor adds by the kind of place the caret is in: the {@code use} declarations
-	 * and the Java classes of an import. The templates come from the engine.
+	 * not know yet and the editor adds by the kind of place the caret is in: the Java classes of an import. The templates come from the engine.
 	 */
 	@Override
 	protected List<Completion> getCompletionsImpl(JTextComponent comp) {
@@ -584,12 +580,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 
 			Set<Completion> own = new TreeSet<>();
 			switch (result.site()) {
-				case UNIT_TOP_LEVEL:
-				case USE_DECLARATION:
-					loadUsesCompletions(cu, comp, alreadyEntered, own);
-					break;
-				case STATEMENT:
-					break;
 				case IMPORT:
 					loadImportCompletions(own, alreadyEntered, cu);
 					// Add completions for fully-qualified stuff (e.g. "com.sun.jav")
@@ -683,22 +673,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 	@Override
 	protected boolean isValidChar(char ch) {
 		return Character.isJavaIdentifierPart(ch) || ch == '.';
-	}
-
-	private void loadUsesCompletions(FMLCompilationUnit cu, JTextComponent comp, String alreadyEntered, Set<Completion> retVal) {
-
-		if (cu.getTechnologyAdapterService() != null) {
-			TechnologyAdapterService taService = cu.getTechnologyAdapterService();
-			for (TechnologyAdapter<?> ta : taService.getTechnologyAdapters()) {
-				for (Class<? extends ModelSlot<?,?>> msType : ta.getAvailableModelSlotTypes()) {
-					if (!cu.uses(msType)) {
-						// System.out.println(" >>>> " + msType);
-						retVal.add(new UseCompletion<>(this, alreadyEntered, msType));
-					}
-				}
-			}
-		}
-
 	}
 
 	/**
