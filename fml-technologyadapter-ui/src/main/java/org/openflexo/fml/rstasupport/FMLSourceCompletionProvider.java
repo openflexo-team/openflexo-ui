@@ -114,9 +114,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 	private static final String JAVA_LANG_PACKAGE = "java.lang.*";
 	private static final String THIS = "this";
 
-	// Shorthand completions (templates and comments)
-	private FMLDeclarationsShorthandCompletionCache declShorthandCache;
-	private FMLControlGraphShorthandCompletionCache cgShorthandCache;
 
 	/**
 	 * Constructor.
@@ -290,26 +287,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 			}
 		}*/
 
-	}
-
-	/**
-	 * Set template completion cache in the context of DECLARATIONS
-	 *
-	 * @param shorthandCache
-	 *            The new cache.
-	 */
-	public void setFMLDeclarationsShorthandCompletionCache(FMLDeclarationsShorthandCompletionCache shorthandCache) {
-		this.declShorthandCache = shorthandCache;
-	}
-
-	/**
-	 * Set template completion cache in the context of CONTROL_GRAPH
-	 *
-	 * @param shorthandCache
-	 *            The new cache.
-	 */
-	public void setFMLControlGraphShorthandCompletionCache(FMLControlGraphShorthandCompletionCache shorthandCache) {
-		this.cgShorthandCache = shorthandCache;
 	}
 
 	/**
@@ -557,8 +534,7 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 	}
 
 	/**
-	 * This is the main method where completions are computed: what the completion engine proposes at the caret (CORE-F-42), then what it does
-	 * not know yet and the editor adds by the kind of place the caret is in: the Java classes of an import. The templates come from the engine.
+	 * This is the main method where completions are computed: what the completion engine proposes at the caret (CORE-F-42).
 	 */
 	@Override
 	protected List<Completion> getCompletionsImpl(JTextComponent comp) {
@@ -575,45 +551,21 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 			}
 
 			CompletionResult result = EngineCompletions.complete(cu, comp);
-			// Note: getAlreadyEnteredText() never returns null
-			String alreadyEntered = getAlreadyEnteredText(comp);
-
-			Set<Completion> own = new TreeSet<>();
-			switch (result.site()) {
-				case IMPORT:
-					loadImportCompletions(own, alreadyEntered, cu);
-					// Add completions for fully-qualified stuff (e.g. "com.sun.jav")
-					jarManager.addCompletions(this, alreadyEntered, own);
-					break;
-				default:
-					break;
-			}
-
-			// Only match based on stuff after the final '.', since that's what is displayed for all of our completions.
-			String typed = alreadyEntered.substring(alreadyEntered.lastIndexOf('.') + 1);
-			List<Completion> returned = new ArrayList<>();
-			for (Completion c : own) {
-				if (c.getInputText().regionMatches(true, 0, typed, 0, typed.length())) {
-					returned.add(c);
-				}
-			}
-			// A template replaces the keyword it begins with: the editor proposes the one or the other
+			// What the engine proposes, in its order: its relevance is its rank. A template replaces the keyword it begins with
 			Set<String> templateNames = new HashSet<>();
 			for (FMLCompletion proposal : result.items()) {
 				if (proposal.kind() == Kind.SNIPPET) {
 					templateNames.add(proposal.label());
 				}
 			}
-			// What the engine proposes comes first, in its order (its relevance is its rank); a template replaces the keyword it begins with
-			List<Completion> proposed = new ArrayList<>();
+			List<Completion> returned = new ArrayList<>();
 			int rank = 0;
 			for (FMLCompletion proposal : result.items()) {
 				if (proposal.kind() != Kind.KEYWORD || !templateNames.contains(proposal.label())) {
-					proposed.add(EngineCompletions.toCompletion(this, proposal, rank, result.items().size()));
+					returned.add(EngineCompletions.toCompletion(this, proposal, rank, result.items().size()));
 				}
 				rank++;
 			}
-			returned.addAll(0, proposed);
 
 			// The list the editor asks tooltips of is sorted
 			completions = new ArrayList<>(returned);
@@ -949,69 +901,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 			}
 		}
 
-	}
-
-	/**
-	 * Loads completions for a single import statement.
-	 *
-	 * @param importStr
-	 *            The import statement.
-	 * @param pkgName
-	 *            The package of the source currently being parsed.
-	 */
-	private void loadCompletionsForImport(Set<Completion> set, String importStr, String pkgName) {
-
-		if (importStr.endsWith(".*")) {
-			String pkg = importStr.substring(0, importStr.length() - 2);
-			boolean inPkg = pkg.equals(pkgName);
-			List<ClassFile> classes = jarManager.getClassesInPackage(pkg, inPkg);
-			for (ClassFile cf : classes) {
-				set.add(new ClassCompletion(this, cf));
-			}
-		}
-
-		else {
-			ClassFile cf = jarManager.getClassEntry(importStr);
-			if (cf != null) {
-				set.add(new ClassCompletion(this, cf));
-			}
-		}
-
-	}
-
-	/**
-	 * Loads completions for all import statements.
-	 *
-	 * @param cu
-	 *            The compilation unit being parsed.
-	 */
-	private void loadImportCompletions(Set<Completion> set, String text, FMLCompilationUnit cu) {
-
-		// A IMPLEMENTER
-
-		/*
-		// Fully-qualified completions are handled elsewhere, so no need to
-		// duplicate the work here
-		if (text.indexOf('.') > -1) {
-			return;
-		}
-		
-		// long startTime = System.currentTimeMillis();
-		
-		String pkgName = cu.getPackageName();
-		loadCompletionsForImport(set, JAVA_LANG_PACKAGE, pkgName);
-		for (Iterator<ImportDeclaration> i = cu.getImportIterator(); i.hasNext();) {
-			ImportDeclaration id = i.next();
-			String name = id.getName();
-			if (!JAVA_LANG_PACKAGE.equals(name)) {
-				loadCompletionsForImport(set, name, pkgName);
-			}
-		}
-		// Collections.sort(completions);
-		
-		// long time = System.currentTimeMillis() - startTime;
-		// System.out.println("imports loaded in: " + time);
-		 */
 	}
 
 	/**

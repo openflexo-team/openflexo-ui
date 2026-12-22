@@ -17,10 +17,7 @@ import java.util.List;
 
 import javax.swing.text.JTextComponent;
 
-import org.fife.rsta.ac.ShorthandCompletionCache;
-import org.fife.ui.autocomplete.AbstractCompletionProvider;
 import org.fife.ui.autocomplete.Completion;
-import org.fife.ui.autocomplete.DefaultCompletionProvider;
 import org.fife.ui.autocomplete.LanguageAwareCompletionProvider;
 import org.fife.ui.autocomplete.ParameterizedCompletion;
 import org.openflexo.fml.controller.FMLTechnologyAdapterController;
@@ -71,11 +68,9 @@ public class FMLCompletionProvider extends LanguageAwareCompletionProvider {
 		this.fmlTAController = fmlTAController;
 		this.sourceProvider = (FMLSourceCompletionProvider) getDefaultCompletionProvider();
 		sourceProvider.setJavaProvider(this);
-		setFMLDeclarationsShorthandCompletionCache(
-				new FMLDeclarationsShorthandCompletionCache(sourceProvider, new DefaultCompletionProvider()));
-		setFMLControlGraphShorthandCompletionCache(
-				new FMLControlGraphShorthandCompletionCache(sourceProvider, new DefaultCompletionProvider()));
-		setDocCommentCompletionProvider(new DocCommentCompletionProvider());
+		// In comments too, the completion engine answers
+		setCommentCompletionProvider(sourceProvider);
+		setDocCommentCompletionProvider(sourceProvider);
 	}
 
 	/**
@@ -167,44 +162,12 @@ public class FMLCompletionProvider extends LanguageAwareCompletionProvider {
 		return sourceProvider.removeJar(jar);
 	}
 
-	private void setCommentCompletions(ShorthandCompletionCache shorthandCache) {
-		AbstractCompletionProvider provider = shorthandCache.getCommentProvider();
-		if (provider != null) {
-			for (Completion c : shorthandCache.getCommentCompletions()) {
-				provider.addCompletion(c);
-			}
-			setCommentCompletionProvider(provider);
-		}
-	}
-
 	public synchronized void setCompilationUnit(FMLCompilationUnit cu) {
 		if (cu == null) {
 			System.out.println("setCompilationUnit with null ????");
 			Thread.dumpStack();
 		}
 		this.cu = cu;
-	}
-
-	/**
-	 * Set shorthand completion cache (template and comment completions).
-	 *
-	 * @param cache
-	 *            The cache to use.
-	 */
-	public void setFMLDeclarationsShorthandCompletionCache(FMLDeclarationsShorthandCompletionCache cache) {
-		sourceProvider.setFMLDeclarationsShorthandCompletionCache(cache);
-		// reset comment completions too
-		setCommentCompletions(cache);
-	}
-
-	/**
-	 * Set shorthand completion cache (template and comment completions).
-	 *
-	 * @param cache
-	 *            The cache to use.
-	 */
-	public void setFMLControlGraphShorthandCompletionCache(FMLControlGraphShorthandCompletionCache cache) {
-		sourceProvider.setFMLControlGraphShorthandCompletionCache(cache);
 	}
 
 }

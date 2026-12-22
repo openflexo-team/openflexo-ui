@@ -133,7 +133,8 @@ public class TestEngineCompletionsInEditor extends OpenflexoTestCase {
 	@Test
 	public void nothingInAStringOrAComment() {
 		assertTrue(complete("      return prefix;", "      x = \"a|").isEmpty());
-		assertTrue(complete("      return prefix;", "      // a comment |").isEmpty());
+		// A comment proposes its marks only
+		assertEquals(List.of("FIXME:", "TODO:"), inputs(complete("      return prefix;", "      // a comment |")));
 	}
 
 	@Test
