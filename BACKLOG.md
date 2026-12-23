@@ -177,7 +177,7 @@ focused concept, so "create a child of" a nested concept opens the wizard in err
 the loaded concepts extending the moved one are checked (`getChildFlexoConcepts`); the parent selector of the wizard is not filtered by
 the container (the page reports the incompatibility).
 
-### UI-F-5 — Improve code completion in the FML editor and in the FML language server  ·  `IN PROGRESS`
+### UI-F-5 — Improve code completion in the FML editor and in the FML language server  ·  `DONE`
 
 **GitHub:** [openflexo-team/openflexo-ui#13](https://github.com/openflexo-team/openflexo-ui/issues/13)
 
@@ -212,8 +212,12 @@ technology adapter, which only served them. Links and parameter choices worked o
 application: completion, parameter assistance and the added import work; hovering a word showed no tooltip (the completions have none), and
 Cmd+Shift+O raised a NullPointerException (a Java outline with no outline class): both wirings are removed. A tooltip with the type and the
 documentation of what is hovered, and a "go to concept" for FML, would be new features, to be written on the completion engine.
-Also left: localization of the proposals; `TestFMLEditor*`
-tests with a real editor (display needed).
+
+**Resolution (2026-12-23).** The completion of the editor and of the language server is the one engine of `fml-completion` (`CORE-F-42`, done, with its
+measure of the response time and its localized texts). Completion, parameter assistance and the added imports were checked in the application. The
+former Java editing support of `rstasupport` is removed. Accepted as it is: no test drives a real editor for the completion (`TestFMLEditor*` need a
+display); the tests of the adapter ask its provider without one. New features, to be opened if wanted: a tooltip on what is hovered and a "go to
+concept", both on the engine.
 
 **Acceptance criteria** (to be refined once the cases are listed).
 - The listed cases are completed in the integrated editor, with only valid proposals for the context.
