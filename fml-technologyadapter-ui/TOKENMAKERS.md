@@ -23,7 +23,8 @@ JFlex: running the task on the files as committed gives the committed class, but
 
 The `.flex` of FML is the **master**, edited by hand: it holds a rule that TokenMakerMaker cannot express (`{Annotation}`, any `@Name` or
 `@a.b.Name`, coloured as `Token.ANNOTATION`; the four `@Author`... entries of the `.xml` were dropped for it). `FMLTokenMaker.xml` is only the
-starting point from which the `.flex` was first built: **do not regenerate the `.flex` from it**, that would erase the rule.
+starting point from which the `.flex` was first built: **do not regenerate the `.flex` from it**, that would erase the rule. The user code of
+the `.flex` also holds `neutralizeQualifiedName`, which leaves the names of `import` and `use` uncoloured (never write such a rule in the Java).
 
 For a language that stays within what TokenMakerMaker expresses, the `.flex` is built from the definition instead, by filling the holes of a
 template (`Template.flex`) with the keywords, operators, comments and literals; the procedure follows.

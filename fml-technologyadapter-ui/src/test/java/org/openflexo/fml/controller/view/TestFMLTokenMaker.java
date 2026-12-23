@@ -40,11 +40,13 @@
 package org.openflexo.fml.controller.view;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import javax.swing.text.Segment;
 
 import org.fife.ui.rsyntaxtextarea.Token;
 import org.junit.Test;
+import org.openflexo.foundation.fml.FMLKeywords;
 
 /**
  * Tests the colouring of the keywords and types of FML
@@ -68,6 +70,16 @@ public class TestFMLTokenMaker {
 	public void testCreateAndDeleteAreKeywords() {
 		assertEquals(Token.RESERVED_WORD_2, typeOf("create"));
 		assertEquals(Token.RESERVED_WORD_2, typeOf("delete"));
+	}
+
+	@Test
+	public void testAllKeywordsAreColoured() {
+		for (FMLKeywords keyword : FMLKeywords.values()) {
+			int type = typeOf(keyword.getKeyword());
+			assertTrue(keyword.getKeyword(), type == Token.RESERVED_WORD || type == Token.RESERVED_WORD_2);
+		}
+		// no longer in the language
+		assertEquals(Token.IDENTIFIER, typeOf("define"));
 	}
 
 	@Test

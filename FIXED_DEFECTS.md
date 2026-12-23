@@ -78,3 +78,14 @@ modifications that `DerivedRawSource` (p2pp) applies to the parsed text, without
 **Resolution (2026-12-11).** Checked in the running application. Left, suspected by the review, not proven and not observed there: a parsing on the event dispatch thread
 while a background action still edits the model (notifications dropped during the merge); an undo after a model action that also
 undoes edits of the merge.
+
+### UI-D-10 — FML editor: keywords not coloured, and a colouring rule lost by the generation  ·  `DONE`
+
+**Symptom (found 2026-12-23 by comparing the lists of keywords).** `action`, `receive` and `unmatched` are not coloured; `define`, no longer in
+the language, is. Besides, running `generateTokenMakers` would have removed the rule that leaves the names of imports uncoloured.
+
+**Cause.** The keywords of `FMLTokenMaker.flex` are a list of its own. The rule on the imports had been written in the generated
+`FMLTokenMaker.java`, not in the `.flex`.
+
+**Fix (2026-12-23).** Keywords and rule are in the `.flex`, and the Java is generated from it without any change by hand. `TestFMLTokenMaker` checks
+all the keywords of `FMLKeywords`.
