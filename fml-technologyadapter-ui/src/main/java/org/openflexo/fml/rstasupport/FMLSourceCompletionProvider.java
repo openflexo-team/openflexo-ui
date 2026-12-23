@@ -19,9 +19,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.HashSet;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.logging.Logger;
 
 import javax.swing.text.JTextComponent;
@@ -56,7 +54,6 @@ import org.openflexo.foundation.fml.ElementImportDeclaration;
 import org.openflexo.foundation.fml.FMLCompilationUnit;
 import org.openflexo.foundation.fml.completion.CompletionResult;
 import org.openflexo.foundation.fml.completion.FMLCompletion;
-import org.openflexo.foundation.fml.completion.Kind;
 import org.openflexo.foundation.fml.FMLObject;
 import org.openflexo.foundation.fml.FMLPrettyPrintable;
 import org.openflexo.foundation.fml.FlexoBehaviour;
@@ -551,20 +548,11 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 			}
 
 			CompletionResult result = EngineCompletions.complete(cu, comp);
-			// What the engine proposes, in its order: its relevance is its rank. A template replaces the keyword it begins with
-			Set<String> templateNames = new HashSet<>();
-			for (FMLCompletion proposal : result.items()) {
-				if (proposal.kind() == Kind.SNIPPET) {
-					templateNames.add(proposal.label());
-				}
-			}
+			// What the engine proposes, in its order: its relevance is its rank
 			List<Completion> returned = new ArrayList<>();
 			int rank = 0;
 			for (FMLCompletion proposal : result.items()) {
-				if (proposal.kind() != Kind.KEYWORD || !templateNames.contains(proposal.label())) {
-					returned.add(EngineCompletions.toCompletion(this, proposal, rank, result.items().size()));
-				}
-				rank++;
+				returned.add(EngineCompletions.toCompletion(this, proposal, rank++, result.items().size()));
 			}
 
 			// The list the editor asks tooltips of is sorted

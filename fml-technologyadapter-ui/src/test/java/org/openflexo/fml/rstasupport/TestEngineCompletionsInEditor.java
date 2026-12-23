@@ -115,9 +115,9 @@ public class TestEngineCompletionsInEditor extends OpenflexoTestCase {
 		List<Completion> completions = complete("      return prefix;", "      |");
 		List<String> inputs = inputs(completions);
 		assertTrue(inputs.toString(), inputs.containsAll(List.of("prefix", "times", "this", "first", "log", "while")));
-		// The template of if replaces the keyword: it is not proposed twice
-		assertEquals(inputs.toString(), 2, inputs.stream().filter(s -> s.equals("if")).count());
-		assertTrue(completions.stream().filter(c -> c.getInputText().equals("if")).allMatch(c -> c instanceof FMLTemplateCompletion));
+		// The keyword and the two templates of if are all proposed, as in the language server
+		assertEquals(inputs.toString(), 3, inputs.stream().filter(s -> s.equals("if")).count());
+		assertEquals(2, completions.stream().filter(c -> c.getInputText().equals("if") && c instanceof FMLTemplateCompletion).count());
 		// The names of the unit come before the templates
 		assertTrue(inputs.indexOf("prefix") < inputs.indexOf("if"));
 	}
