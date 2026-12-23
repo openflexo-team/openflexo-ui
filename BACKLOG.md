@@ -208,8 +208,10 @@ not know yet stays with the editor, chosen by the place of the caret: the `use` 
 classes of an import, the templates. Removed: the position-based context of the editor and its path-element and variable completion classes.
 The templates are the engine's too (`CORE-F-42`), the declarations of a model slot or of a role included: the two shorthand caches of the editor only keep the comment completions. All completions of the editor now come from the engine, Java imports and comments included. The Java-source support code of `rstasupport` that nothing reached is removed (2026-12-23): 104 files, about 20 000 lines (class file reader, Java
 parser, jar manager, link generator, parameter choices, javadoc link handler), and the indexing of the JDK classes at the activation of the FML
-technology adapter, which only served them. Links and parameter choices worked on a Java syntax tree that was always null. Left, to try in the
-application: tooltips, parameter assistance, and the Cmd+Shift+O "go to type" shortcut, which opens a Java outline with no outline class.
+technology adapter, which only served them. Links and parameter choices worked on a Java syntax tree that was always null. Tried in the
+application: completion, parameter assistance and the added import work; hovering a word showed no tooltip (the completions have none), and
+Cmd+Shift+O raised a NullPointerException (a Java outline with no outline class): both wirings are removed. A tooltip with the type and the
+documentation of what is hovered, and a "go to concept" for FML, would be new features, to be written on the completion engine.
 Also left: localization of the proposals; `TestFMLEditor*`
 tests with a real editor (display needed).
 

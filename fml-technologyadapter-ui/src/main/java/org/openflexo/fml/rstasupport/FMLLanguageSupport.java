@@ -12,22 +12,16 @@ package org.openflexo.fml.rstasupport;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.swing.ActionMap;
-import javax.swing.InputMap;
-import javax.swing.KeyStroke;
 import javax.swing.Timer;
 import javax.swing.event.CaretEvent;
 import javax.swing.event.CaretListener;
 
 import org.fife.rsta.ac.AbstractLanguageSupport;
-import org.fife.rsta.ac.GoToMemberAction;
 import org.fife.ui.autocomplete.AutoCompletion;
 import org.fife.ui.autocomplete.Completion;
 import org.fife.ui.rsyntaxtextarea.RSyntaxDocument;
@@ -142,41 +136,17 @@ public class FMLLanguageSupport extends AbstractLanguageSupport {
 		ac.install(textArea);
 		installImpl(textArea, ac);
 
-		textArea.setToolTipSupplier(p);
-
 		Listener listener = new Listener(textArea);
 		textArea.putClientProperty(PROPERTY_LISTENER, listener);
 
 		// JavaParser parser = new JavaParser(textArea);
 		// textArea.putClientProperty(PROPERTY_LANGUAGE_PARSER, parser);
 		// textArea.addParser(parser);
-		textArea.setToolTipSupplier(p);
-
 		if (textArea instanceof FMLRSyntaxTextArea) {
 			FMLEditorParser parser = ((FMLRSyntaxTextArea) textArea).getParser();
 			Info info = new Info(p, parser);
 			parserToInfoMap.put(parser, info);
 		}
-
-		installKeyboardShortcuts(textArea);
-
-	}
-
-	/**
-	 * Installs extra keyboard shortcuts supported by this language support.
-	 *
-	 * @param textArea
-	 *            The text area to install the shortcuts into.
-	 */
-	private void installKeyboardShortcuts(RSyntaxTextArea textArea) {
-
-		InputMap im = textArea.getInputMap();
-		ActionMap am = textArea.getActionMap();
-		int c = textArea.getToolkit().getMenuShortcutKeyMask();
-		int shift = InputEvent.SHIFT_DOWN_MASK;
-
-		im.put(KeyStroke.getKeyStroke(KeyEvent.VK_O, c | shift), "GoToType");
-		am.put("GoToType", new GoToMemberAction(/*JavaOutlineTree.class*/null));
 
 	}
 
@@ -192,33 +162,12 @@ public class FMLLanguageSupport extends AbstractLanguageSupport {
 		}
 		textArea.removeParser(parser);
 		textArea.putClientProperty(PROPERTY_LANGUAGE_PARSER, null);
-		textArea.setToolTipSupplier(null);
 
 		Object listener = textArea.getClientProperty(PROPERTY_LISTENER);
 		if (listener instanceof Listener) { // Should always be true
 			((Listener) listener).uninstall();
 			textArea.putClientProperty(PROPERTY_LISTENER, null);
 		}
-
-		uninstallKeyboardShortcuts(textArea);
-
-	}
-
-	/**
-	 * Uninstalls any keyboard shortcuts specific to this language support.
-	 *
-	 * @param textArea
-	 *            The text area to uninstall the actions from.
-	 */
-	private void uninstallKeyboardShortcuts(RSyntaxTextArea textArea) {
-
-		InputMap im = textArea.getInputMap();
-		ActionMap am = textArea.getActionMap();
-		int c = textArea.getToolkit().getMenuShortcutKeyMask();
-		int shift = InputEvent.SHIFT_DOWN_MASK;
-
-		im.remove(KeyStroke.getKeyStroke(KeyEvent.VK_O, c | shift));
-		am.remove("GoToType");
 
 	}
 

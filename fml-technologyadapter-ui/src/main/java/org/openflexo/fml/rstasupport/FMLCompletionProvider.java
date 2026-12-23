@@ -10,7 +10,6 @@
  */
 package org.openflexo.fml.rstasupport;
 
-import java.awt.Point;
 import java.util.List;
 
 import javax.swing.text.JTextComponent;
@@ -78,11 +77,6 @@ public class FMLCompletionProvider extends LanguageAwareCompletionProvider {
 
 	public synchronized FMLCompilationUnit getCompilationUnit() {
 		return cu;
-	}
-
-	@Override
-	public List<Completion> getCompletionsAt(JTextComponent tc, Point p) {
-		return sourceProvider.getCompletionsAt(tc, p);
 	}
 
 	@Override

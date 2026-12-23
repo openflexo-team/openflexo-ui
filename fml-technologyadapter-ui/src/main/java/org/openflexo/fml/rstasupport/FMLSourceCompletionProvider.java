@@ -11,9 +11,7 @@
 package org.openflexo.fml.rstasupport;
 
 import java.awt.Cursor;
-import java.awt.Point;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -84,11 +82,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 		return getFMLProvider().getCompilationUnit();
 	}
 
-	public List<Completion> getCompletionsAt(JTextComponent tc, Point p) {
-		getCompletionsImpl(tc); // Force loading of completions
-		return super.getCompletionsAt(tc, p);
-	}
-
 	/**
 	 * This is the main method where completions are computed: what the completion engine proposes at the caret (CORE-F-42).
 	 */
@@ -99,11 +92,9 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 
 		try {
 
-			completions = new ArrayList<>();
-
 			FMLCompilationUnit cu = fmlProvider.getCompilationUnit();
 			if (cu == null) {
-				return completions; // empty
+				return new ArrayList<>(); // empty
 			}
 
 			CompletionResult result = EngineCompletions.complete(cu, comp);
@@ -113,10 +104,6 @@ public class FMLSourceCompletionProvider extends DefaultCompletionProvider {
 			for (FMLCompletion proposal : result.items()) {
 				returned.add(EngineCompletions.toCompletion(this, proposal, rank++, result.items().size()));
 			}
-
-			// The list the editor asks tooltips of is sorted
-			completions = new ArrayList<>(returned);
-			Collections.sort(completions);
 
 			return returned;
 
