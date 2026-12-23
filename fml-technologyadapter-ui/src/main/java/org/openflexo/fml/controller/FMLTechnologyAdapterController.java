@@ -38,7 +38,6 @@
 
 package org.openflexo.fml.controller;
 
-import java.io.IOException;
 import java.lang.reflect.Type;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -217,11 +216,6 @@ public class FMLTechnologyAdapterController extends TechnologyAdapterController<
 		LanguageSupportFactory.get().addLanguageSupport(FMLLanguageSupport.SYNTAX_STYLE_FML, FMLLanguageSupport.class.getName());
 		fmlLanguageSupport = (FMLLanguageSupport) LanguageSupportFactory.get().getSupportFor(FMLLanguageSupport.SYNTAX_STYLE_FML);
 		fmlLanguageSupport.setFMLTechnologyAdapterController(this);
-		try {
-			fmlLanguageSupport.getJarManager().addCurrentJreClassFileSource();
-		} catch (IOException ioe) {
-			ioe.printStackTrace();
-		}
 		FoldParserManager.get().addFoldParserMapping(FMLLanguageSupport.SYNTAX_STYLE_FML, new CurlyFoldParser(true, true));
 	}
 

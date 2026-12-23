@@ -11,8 +11,6 @@
 package org.openflexo.fml.rstasupport;
 
 import java.awt.Point;
-import java.io.File;
-import java.io.IOException;
 import java.util.List;
 
 import javax.swing.text.JTextComponent;
@@ -22,11 +20,10 @@ import org.fife.ui.autocomplete.LanguageAwareCompletionProvider;
 import org.fife.ui.autocomplete.ParameterizedCompletion;
 import org.openflexo.fml.controller.FMLTechnologyAdapterController;
 import org.openflexo.foundation.FlexoServiceManager;
-import org.openflexo.fml.rstasupport.buildpath.LibraryInfo;
 import org.openflexo.foundation.fml.FMLCompilationUnit;
 
 /**
- * Completion provider for the Java programming language.
+ * Completion provider of the FML editor.
  *
  * @author Robert Futrell
  * @version 1.0
@@ -45,16 +42,8 @@ public class FMLCompletionProvider extends LanguageAwareCompletionProvider {
 	 */
 	private final FMLTechnologyAdapterController fmlTAController;
 
-	/**
-	 * Constructor.
-	 *
-	 * @param jarManager
-	 *            The jar manager to use when looking up completion choices. This can be passed in to share a single jar manager across
-	 *            multiple <tt>RSyntaxTextArea</tt>s. This may also be <code>null</code>, in which case this completion provider will have a
-	 *            unique <tt>JarManager</tt>.
-	 */
-	public FMLCompletionProvider(JarManager jarManager, FMLTechnologyAdapterController fmlTAController) {
-		this(jarManager, fmlTAController, null);
+	public FMLCompletionProvider(FMLTechnologyAdapterController fmlTAController) {
+		this(fmlTAController, null);
 	}
 
 	/**
@@ -62,42 +51,15 @@ public class FMLCompletionProvider extends LanguageAwareCompletionProvider {
 	 *            the service manager to use when there is no controller of the technology adapter (a host without the whole application,
 	 *            a test); null otherwise
 	 */
-	public FMLCompletionProvider(JarManager jarManager, FMLTechnologyAdapterController fmlTAController, FlexoServiceManager serviceManager) {
+	public FMLCompletionProvider(FMLTechnologyAdapterController fmlTAController, FlexoServiceManager serviceManager) {
 
-		super(new FMLSourceCompletionProvider(jarManager, fmlTAController, serviceManager));
+		super(new FMLSourceCompletionProvider(fmlTAController, serviceManager));
 		this.fmlTAController = fmlTAController;
 		this.sourceProvider = (FMLSourceCompletionProvider) getDefaultCompletionProvider();
 		sourceProvider.setJavaProvider(this);
 		// In comments too, the completion engine answers
 		setCommentCompletionProvider(sourceProvider);
 		setDocCommentCompletionProvider(sourceProvider);
-	}
-
-	/**
-	 * Adds a jar to the "build path".
-	 *
-	 * @param info
-	 *            The jar to add. If this is <code>null</code>, then the current JVM's main JRE jar (rt.jar, or classes.jar on OS X) will be
-	 *            added. If this jar has already been added, adding it again will do nothing (except possibly update its attached source
-	 *            location).
-	 * @throws IOException
-	 *             If an IO error occurs.
-	 * @see #removeJar(File)
-	 * @see #getJars()
-	 */
-	public void addJar(LibraryInfo info) throws IOException {
-		sourceProvider.addJar(info);
-	}
-
-	/**
-	 * Removes all jars from the "build path".
-	 *
-	 * @see #removeJar(File)
-	 * @see #addJar(LibraryInfo)
-	 * @see #getJars()
-	 */
-	public void clearJars() {
-		sourceProvider.clearJars();
 	}
 
 	public FMLTechnologyAdapterController getFMLTechnologyAdapterController() {
@@ -124,42 +86,8 @@ public class FMLCompletionProvider extends LanguageAwareCompletionProvider {
 	}
 
 	@Override
-	public List<Completion> getCompletions(JTextComponent comp) {
-		return super.getCompletions(comp);
-	}
-
-	@Override
-	protected List<Completion> getCompletionsImpl(JTextComponent comp) {
-		return super.getCompletionsImpl(comp);
-	}
-
-	/**
-	 * Returns the jars on the "build path".
-	 *
-	 * @return A list of {@link LibraryInfo}s. Modifying a <code>LibraryInfo</code> in this list will have no effect on this completion
-	 *         provider; in order to do that, you must re-add the jar via {@link #addJar(LibraryInfo)}. If there are no jars on the "build
-	 *         path," this will be an empty list.
-	 * @see #addJar(LibraryInfo)
-	 */
-	public List<LibraryInfo> getJars() {
-		return sourceProvider.getJars();
-	}
-
-	@Override
 	public List<ParameterizedCompletion> getParameterizedCompletions(JTextComponent tc) {
 		return null;
-	}
-
-	/**
-	 * Removes a jar from the "build path".
-	 *
-	 * @param jar
-	 *            The jar to remove.
-	 * @return Whether the jar was removed. This will be <code>false</code> if the jar was not on the build path.
-	 * @see #addJar(LibraryInfo)
-	 */
-	public boolean removeJar(File jar) {
-		return sourceProvider.removeJar(jar);
 	}
 
 	public synchronized void setCompilationUnit(FMLCompilationUnit cu) {

@@ -16,7 +16,6 @@ import javax.swing.text.JTextComponent;
 
 import org.fife.ui.autocomplete.Completion;
 import org.fife.ui.autocomplete.CompletionProvider;
-import org.openflexo.fml.rstasupport.JavaIconFactory;
 import org.openflexo.foundation.fml.FMLCompilationUnit;
 import org.openflexo.foundation.fml.completion.CancellationToken;
 import org.openflexo.foundation.fml.completion.CompletionRequest;

@@ -51,7 +51,7 @@ public class TestEngineCompletionsInEditor extends OpenflexoTestCase {
 		String typed = SHOP.replace(replaced, by);
 		JTextComponent text = new JTextArea(typed.replace("|", ""));
 		text.setCaretPosition(typed.indexOf('|'));
-		FMLCompletionProvider provider = new FMLCompletionProvider(new JarManager(), null, serviceManager);
+		FMLCompletionProvider provider = new FMLCompletionProvider(null, serviceManager);
 		provider.setCompilationUnit(unit);
 		return provider.getDefaultCompletionProvider().getCompletions(text);
 	}
@@ -100,7 +100,7 @@ public class TestEngineCompletionsInEditor extends OpenflexoTestCase {
 	}
 
 	private static List<Completion> completionsAt(JTextComponent text) {
-		FMLCompletionProvider provider = new FMLCompletionProvider(new JarManager(), null, serviceManager);
+		FMLCompletionProvider provider = new FMLCompletionProvider(null, serviceManager);
 		provider.setCompilationUnit(unit);
 		return provider.getDefaultCompletionProvider().getCompletions(text);
 	}
