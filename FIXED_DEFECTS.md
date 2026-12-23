@@ -81,6 +81,8 @@ undoes edits of the merge.
 
 ### UI-D-10 — FML editor: keywords not coloured, and a colouring rule lost by the generation  ·  `DONE`
 
+**GitHub:** [openflexo-team/openflexo-ui#17](https://github.com/openflexo-team/openflexo-ui/issues/17)
+
 **Symptom (found 2026-12-23 by comparing the lists of keywords).** `action`, `receive` and `unmatched` are not coloured; `define`, no longer in
 the language, is. Besides, running `generateTokenMakers` would have removed the rule that leaves the names of imports uncoloured.
 
