@@ -268,7 +268,8 @@ public abstract class DefaultTechnologyAdapterControllerService extends FlexoSer
 
 			for (TechnologyAdapterController<?> adapterController : getLoadedAdapterControllers()) {
 				ta = adapterController.getTechnologyAdapter();
-				if (!(ta instanceof FMLTechnologyAdapter)) {
+				// null when the technology adapter could not be loaded, its controller being there (CORE-D-126)
+				if (ta != null && !(ta instanceof FMLTechnologyAdapter)) {
 					// System.out.println("Activated " + adapterController.getTechnologyAdapter() + " ? " +
 					// adapterController.isActivated());
 					if (ta.isActivated()) {
